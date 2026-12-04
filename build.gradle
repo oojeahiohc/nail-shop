@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.2.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.nailshop'
+version = '0.0.1-SNAPSHOT'
+description = 'Nail Shop Management System'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+    // implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+
+    runtimeOnly 'org.mariadb.jdbc:mariadb-java-client'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    // testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    systemProperty 'user.timezone', 'Asia/Seoul'
+
+    setEnvironment(System.getenv().findAll { key, value ->
+        !key.startsWith('SPRING_DATASOURCE_') &&
+        key != 'SPRING_PROFILES_ACTIVE'
+    })
+}
+
+tasks.named('bootJar') {
+    archiveFileName = 'nail-shop.jar'
+}
+
+tasks.named('jar') {
+    enabled = false
+}

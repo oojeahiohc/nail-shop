@@ -1,0 +1,8 @@
+# 로컬 실행 설정
+spring:
+  thymeleaf:
+    cache: false # 로컬 템플릿 변경 즉시 반영
+  security:
+    user:
+      name: dev-check
+      password: ${DEV_CHECK_PASSWORD}

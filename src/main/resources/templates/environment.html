@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>개발 환경 확인</title>
+</head>
+<body>
+    <main>
+        <h1>Nail Shop 개발 환경 확인</h1>
+        <p>애플리케이션 및 데이터베이스 연결 확인</p>
+        <dl>
+            <dt>연결된 데이터베이스</dt>
+            <!-- 서버에서 조회한 실제 DB 이름 표시 -->
+            <dd th:text="${databaseName}"></dd>
+        </dl>
+    </main>
+</body>
+</html>
