@@ -1,6 +1,6 @@
 # 테스트용 DB 연결 설정
 spring:
   datasource: # 개발용 DB와 분리된 테스트 전용 접속 설정
-    url: jdbc:mariadb://127.0.0.1:3306/nail_shop_test
+    url: jdbc:mariadb://127.0.0.1:3307/nail_shop_test
     username: ${TEST_DB_USERNAME:nail_test}
     password: ${TEST_DB_PASSWORD}
