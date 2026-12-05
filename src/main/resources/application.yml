@@ -23,10 +23,6 @@ spring:
     datatype:
       datetime:
         write-dates-as-timestamps: false
-  # 개발 환경 확인용 기본 인증
-  security:
-    user:
-      password: ${random.uuid}
   web:
     # 오류 응답의 내부 메시지 및 스택 트레이스 노출 방지
     error:
