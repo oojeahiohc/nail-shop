@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.transaction.annotation.Transactional;
 
 // 로그인 및 로그아웃 요청 처리, 인증 세션 생성 및 종료
 @RestController
@@ -31,15 +33,19 @@ public class AuthController {
     private final AuthenticationManager authenticationManager;
     private final HttpSessionSecurityContextRepository contextRepository;
     private final HttpSessionCsrfTokenRepository csrfRepository;
+    private final SessionRegistry sessionRegistry;
 
     public AuthController(AuthenticationManager authenticationManager,
             HttpSessionSecurityContextRepository contextRepository,
-            HttpSessionCsrfTokenRepository csrfRepository) {
+            HttpSessionCsrfTokenRepository csrfRepository,
+            SessionRegistry sessionRegistry) {
         this.authenticationManager = authenticationManager;
         this.contextRepository = contextRepository;
         this.csrfRepository = csrfRepository;
+        this.sessionRegistry = sessionRegistry;
     }
 
+    @Transactional // 사용자 조회 행 잠금을 인증 및 세션 등록 완료까지 유지
     @PostMapping(value = "/login",
             consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<?> login(
@@ -84,6 +90,8 @@ public class AuthController {
         contextRepository.saveContext(context, request, response);
 
         var user = (AccountPrincipal) authentication.getPrincipal();
+        // 사용자 이름이 변경되어도 동일한 계정의 세션 조회 가능
+        sessionRegistry.registerNewSession(request.getSession().getId(), user.getId());
         return ResponseEntity.ok(new UserSummary(
                 user.getId(), user.getDisplayName(), user.getRole()));
     }
@@ -92,10 +100,13 @@ public class AuthController {
     public ResponseEntity<Void> logout(Authentication authentication,
             HttpServletRequest request, HttpServletResponse response) {
 
+        // CSRF 토큰 삭제
         csrfRepository.saveToken(null, request, response);
 
         var handler = new SecurityContextLogoutHandler();
         handler.setSecurityContextRepository(contextRepository);
+
+        // HTTP 세션 무효화 및 인증 정보 제거
         handler.logout(request, response, authentication);
 
         return ResponseEntity.noContent().build();
