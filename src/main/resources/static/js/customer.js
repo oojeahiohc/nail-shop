@@ -26,6 +26,7 @@
     // 등록 및 수정 요청 본문 구성 (빈 특이사항은 null)
     function save(url, method, form) {
         const fields = form.elements;
+
         return request(url, {
             method,
             headers: {
@@ -70,10 +71,11 @@
         const createMessage = document.querySelector('#create-message');
         const saveButton = form.querySelector('[type="submit"]');
 
-        // URL 검색 조건과 페이지를 유지 (새로고침 및 뒤로 가기 지원)
+        // URL 검색 조건과 페이지 유지 (새로고침 및 뒤로 가기 지원)
         const params = new URLSearchParams(location.search);
         const q = params.get('q') ?? '';
         const page = params.get('page') ?? '1';
+
         search.elements.q.value = q;
 
         function goToPage(target) {
@@ -81,8 +83,10 @@
             location.href = '/customers?' + query;
         }
 
+        // 고객 목록 및 검색 결과 조회
         async function loadCustomers() {
             message.textContent = '조회 중입니다.';
+
             const query = new URLSearchParams({ q, page });
             const data = await request(endpoint + '?' + query);
 
@@ -151,6 +155,7 @@
             }
         });
 
+        // 페이지 진입 시 고객 목록 조회
         loadCustomers().catch(error => {
             message.textContent = error.message;
         });
@@ -206,8 +211,82 @@
             }
         });
 
-        // 조회 실패 시 수정 폼은 숨긴 상태 유지
-        loadCustomer().catch(error => {
+        // 회원권 이력 영역의 화면 요소 조회
+        const history = document.querySelector('#membership-history');
+        const historyList = document.querySelector('#membership-history-list');
+        const historyMessage = document.querySelector('#membership-history-message');
+        const previous = document.querySelector('#membership-history-prev');
+        const next = document.querySelector('#membership-history-next');
+        const pageInfo = document.querySelector('#membership-history-page');
+
+        // 회원권 상태 코드의 한글 표시명
+        const statuses = {
+            ACTIVE: '사용 가능',
+            EXHAUSTED: '소진',
+            EXPIRED: '만료',
+            REFUNDED: '환불'
+        };
+
+        // 현재 고객의 구매 및 충전 이력 페이지 조회
+        async function loadHistory(page) {
+            historyMessage.textContent = '조회 중입니다.';
+
+            // 현재 고객 ID 및 조회 페이지를 검색 조건으로 전달
+            const query = new URLSearchParams({
+                customer_id: detailPage.dataset.customerId,
+                page: String(page)
+            });
+
+            const data = await request('/api/memberships?' + query);
+
+            // 기존 회원권 이력 제거
+            historyList.replaceChildren();
+
+            // 구매 건별 상품, 금액, 유효기간 및 상태 표시
+            for (const item of data.items) {
+                const row = historyList.insertRow();
+
+                for (const value of [
+                    item.product_name,
+                    item.paid_amount.toLocaleString('ko-KR') + '원',
+                    item.bonus_amount.toLocaleString('ko-KR') + '원',
+                    item.available_amount.toLocaleString('ko-KR') + '원',
+                    item.purchased_at.slice(0, 10),
+                    item.expires_at.slice(0, 10),
+                    statuses[item.status]
+                ]) {
+                    row.insertCell().textContent = value;
+                }
+            }
+
+            // 전체 조회 건수 및 현재 페이지 표시
+            historyMessage.textContent = data.total_count === 0
+                    ? '회원권 이력이 없습니다.'
+                    : '전체 ' + data.total_count + '건';
+
+            pageInfo.textContent = data.total_pages === 0
+                    ? '0건' : data.page + ' / ' + data.total_pages;
+
+            // 이전 및 다음 페이지 버튼 활성화 조건 설정
+            previous.disabled = data.page <= 1;
+            next.disabled = data.page >= data.total_pages;
+
+            previous.onclick = () => refreshHistory(data.page - 1);
+            next.onclick = () => refreshHistory(data.page + 1);
+        }
+
+        // 회원권 이력 재조회 및 오류 처리
+        function refreshHistory(page) {
+            loadHistory(page).catch(error => {
+                historyMessage.textContent = error.message;
+            });
+        }
+
+        // 고객 상세 조회 성공 후 회원권 이력 영역 활성화
+        loadCustomer().then(() => {
+            history.hidden = false;
+            refreshHistory(1);
+        }).catch(error => {
             message.textContent = error.message;
         });
     }
