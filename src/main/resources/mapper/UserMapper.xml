@@ -1,21 +1,57 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <mapper namespace="com.nailshop.mapper.UserMapper">
-    <select id="findByUsername" resultType="com.nailshop.domain.User">
-        SELECT id, username, password_hash, name, role, created_at, updated_at
-        FROM users
-        WHERE username = #{username}
-    </select>
+	<select id="findByUsername" resultType="com.nailshop.domain.User">
+		SELECT id, username, password_hash, name, role, created_at, updated_at
+		FROM users
+		WHERE username = #{username}
+		FOR UPDATE
+	</select>
 
-    <select id="count" resultType="long">
-        SELECT COUNT(*) FROM users
-    </select>
+	<select id="count" resultType="long">
+		SELECT COUNT(*) FROM users
+	</select>
 
-    <insert id="insert">
-        INSERT INTO users (username, password_hash, name, role)
-        VALUES (#{username}, #{passwordHash}, #{name}, #{role})
-    </insert>
+	<insert id="insert">
+		INSERT INTO users (username, password_hash, name, role)
+		VALUES (#{username}, #{passwordHash}, #{name}, #{role})
+	</insert>
+	
+	<sql id="accountColumns">
+		id, username, name, role, created_at, updated_at
+	</sql>
+
+	<select id="findAssignees" resultType="com.nailshop.dto.settings.Assignee">
+		SELECT id, name
+		FROM users
+		ORDER BY id
+	</select>
+
+	<select id="findAllAccounts"
+		resultType="com.nailshop.dto.settings.UserAccount"> SELECT <include
+			refid="accountColumns" /> FROM users ORDER BY id </select>
+
+	<!-- 동일한 순서로 사용자 행 잠금, 최신 관리자 수를 기준으로 변경 판단 -->
+	<select id="lockAccounts" resultType="com.nailshop.dto.settings.UserAccount">
+		SELECT <include refid="accountColumns" /> FROM users ORDER BY id FOR
+		UPDATE </select>
+
+	<select id="findAccountById"
+		resultType="com.nailshop.dto.settings.UserAccount"> SELECT <include
+			refid="accountColumns" /> FROM users WHERE id = #{id} </select>
+
+	<select id="findAccountByUsername"
+		resultType="com.nailshop.dto.settings.UserAccount"> SELECT <include
+			refid="accountColumns" /> FROM users WHERE username = #{username} </select>
+
+	<update id="updateAccount">
+		UPDATE users
+		SET username = #{username},
+		name = #{name},
+		role = #{role},
+		password_hash = COALESCE(#{passwordHash,jdbcType=VARCHAR},
+		password_hash)
+		WHERE id = #{id}
+	</update>
 </mapper>
