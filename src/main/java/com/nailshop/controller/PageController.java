@@ -23,6 +23,13 @@ public class PageController {
     public String dashboard(@AuthenticationPrincipal AccountPrincipal user,
             Model model) {
         model.addAttribute("userName", user.getDisplayName());
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
         return "dashboard";
+    }
+    
+    @GetMapping("/settings")
+    public String settings(Model model) {
+        model.addAttribute("admin", true);
+        return "settings/index";
     }
 }
