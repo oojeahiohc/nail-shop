@@ -5,6 +5,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 
 @Controller
 public class PageController {
@@ -31,5 +32,22 @@ public class PageController {
     public String settings(Model model) {
         model.addAttribute("admin", true);
         return "settings/index";
+    }
+    
+    // 고객 관리 화면
+    @GetMapping("/customers")
+    public String customers(@AuthenticationPrincipal AccountPrincipal user,
+            Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        return "customer/list";
+    }
+
+    // 고객 상세 화면 (API 조회에 필요한 고객 ID 전달)
+    @GetMapping("/customers/{customer_id}")
+    public String customer(@PathVariable("customer_id") Long id,
+            @AuthenticationPrincipal AccountPrincipal user, Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        model.addAttribute("customerId", id);
+        return "customer/detail";
     }
 }

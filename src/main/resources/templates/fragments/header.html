@@ -1,16 +1,19 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
 <body>
-    <header th:fragment="header">
-        <p>Nail Shop</p>
-        <nav aria-label="주 메뉴">
-            <a th:href="@{/dashboard}">대시보드</a>
-            <a th:if="${admin}" th:href="@{/settings}">환경 설정</a>
-        </nav>
-        <form id="logout-form" method="post" th:action="@{/api/auth/logout}">
-            <button type="submit">로그아웃</button>
-        </form>
-        <p id="auth-message" role="alert"></p>
-    </header>
+	<header th:fragment="header">
+		<p>Nail Shop</p>
+		<nav aria-label="주 메뉴">
+			<a th:href="@{/dashboard}">대시보드</a>
+			<a th:href="@{/customers}">고객 관리</a>
+			<a th:if="${admin}" th:href="@{/settings}">환경 설정</a>
+		</nav>
+		<form id="logout-form" method="post" th:action="@{/api/auth/logout}">
+			<button type="submit">로그아웃</button>
+		</form>
+		<p id="auth-message" role="alert"></p>
+	</header>
 </body>
+
 </html>

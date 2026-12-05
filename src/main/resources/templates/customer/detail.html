@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>고객 상세 - Nail Shop</title>
+    <script src="/js/auth.js" defer></script>
+    <script src="/js/customer.js" defer></script>
+</head>
+<body>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main id="customer-detail-page" th:data-customer-id="${customerId}">
+        <h1>고객 상세</h1>
+        <p><a th:href="@{/customers}">고객 목록</a></p>
+
+        <section>
+            <h2>고객 정보</h2>
+            <p id="detail-message" role="status"></p>
+            <form id="customer-update-form" hidden>
+                <fieldset>
+                    <legend>기본 정보</legend>
+                    <p>
+                        <label for="name">이름</label>
+                        <input id="name" name="name" maxlength="50" required>
+                    </p>
+                    <p>
+                        <label for="phone">전화번호</label>
+                        <input id="phone" name="phone" type="tel" required>
+                    </p>
+                    <p>
+                        <label for="notes">특이사항</label>
+                        <textarea id="notes" name="notes" rows="4"></textarea>
+                    </p>
+                    <button type="submit">저장</button>
+                </fieldset>
+            </form>
+            <dl id="customer-summary" hidden>
+                <dt>회원권 보유 여부</dt>
+                <dd id="has-membership"></dd>
+                <dt>사용 가능 잔액</dt>
+                <dd id="available-balance"></dd>
+                <dt>최근 방문</dt>
+                <dd id="last-visit"></dd>
+            </dl>
+        </section>
+
+        <section>
+            <h2>고객 이력</h2>
+            <p>예약 및 방문, 회원권, 결제 이력은 각 기능 구현 후 연동 예정입니다.</p>
+        </section>
+    </main>
+</body>
+</html>

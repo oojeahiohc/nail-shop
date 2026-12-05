@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>고객 관리 - Nail Shop</title>
+    <script src="/js/auth.js" defer></script>
+    <script src="/js/customer.js" defer></script>
+</head>
+<body>
+    <header th:replace="~{fragments/header :: header}"></header>
+    <main id="customer-list-page">
+        <h1>고객 관리</h1>
+
+        <section>
+            <h2>고객 검색</h2>
+            <form id="customer-search" method="get" action="/customers">
+                <label for="q">이름 또는 전화번호</label>
+                <input id="q" name="q" type="search">
+                <button type="submit">검색</button>
+            </form>
+
+            <table>
+                <caption>고객 목록</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">고객명</th>
+                        <th scope="col">전화번호</th>
+                        <th scope="col">회원권</th>
+                        <th scope="col">사용 가능 잔액</th>
+                        <th scope="col">최근 방문</th>
+                    </tr>
+                </thead>
+                <tbody id="customer-list"></tbody>
+            </table>
+            <p id="list-message" role="status"></p>
+            <nav aria-label="고객 목록 페이지">
+                <button id="prev-page" type="button" disabled>이전</button>
+                <span id="page-info"></span>
+                <button id="next-page" type="button" disabled>다음</button>
+            </nav>
+        </section>
+
+        <details id="customer-registration">
+            <summary>신규 고객 등록</summary>
+            <form id="customer-create-form">
+                <fieldset>
+                    <legend>고객 정보</legend>
+                    <p>
+                        <label for="name">이름</label>
+                        <input id="name" name="name" maxlength="50" required>
+                    </p>
+                    <p>
+                        <label for="phone">전화번호</label>
+                        <input id="phone" name="phone" type="tel" required>
+                    </p>
+                    <p>
+                        <label for="notes">특이사항</label>
+                        <textarea id="notes" name="notes" rows="4"></textarea>
+                    </p>
+                    <button type="submit">등록</button>
+                    <button id="customer-close" type="button">닫기</button>
+                </fieldset>
+                <p id="create-message" role="status"></p>
+            </form>
+        </details>
+    </main>
+</body>
+</html>
