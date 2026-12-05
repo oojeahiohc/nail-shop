@@ -57,7 +57,7 @@
     const listPage = document.querySelector('#customer-list-page');
     const detailPage = document.querySelector('#customer-detail-page');
 
-    // 고객 목록 화면 (SCR-06)
+    // 고객 목록 화면
     if (listPage) {
         const search = document.querySelector('#customer-search');
         const tbody = document.querySelector('#customer-list');
@@ -156,7 +156,7 @@
         });
     }
 
-    // 고객 상세 화면 (SCR-07)
+    // 고객 상세 화면
     if (detailPage) {
         const url = endpoint + '/' + detailPage.dataset.customerId;
         const form = document.querySelector('#customer-update-form');

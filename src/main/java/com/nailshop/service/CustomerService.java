@@ -102,9 +102,11 @@ public class CustomerService {
 
         String normalized = value.replaceAll("[^0-9]", "");
 
-        // DB의 VARCHAR(20) 길이 및 숫자 존재 여부 검증
-        if (normalized.isEmpty() || normalized.length() > 20) {
-            throw new ApiException(400, "INVALID_INPUT", "전화번호는 숫자 1~20자리로 입력해 주세요.");
+        // 국내 휴대전화 및 일반전화 번호 형식 검증
+        if (!normalized.matches(
+                "010[0-9]{8}|02[0-9]{7,8}|0(?:31|32|33|41|42|43|44|51|52|53|54|55|61|62|63|64)[0-9]{7,8}")) {
+            throw new ApiException(400, "INVALID_INPUT",
+                    "전화번호 형식을 확인해 주세요.");
         }
 
         return normalized;
