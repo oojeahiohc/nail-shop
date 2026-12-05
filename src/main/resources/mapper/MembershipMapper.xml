@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nailshop.mapper.MembershipMapper">
+    <select id="findAllProducts" resultType="com.nailshop.domain.MembershipProduct">
+        SELECT id, name, price, bonus_amount
+        FROM membership_products
+        ORDER BY id
+    </select>
+
+    <select id="findProductById" resultType="com.nailshop.domain.MembershipProduct">
+        SELECT id, name, price, bonus_amount
+        FROM membership_products
+        WHERE id = #{id}
+    </select>
+
+    <select id="findProductByName" resultType="com.nailshop.domain.MembershipProduct">
+        SELECT id, name, price, bonus_amount
+        FROM membership_products
+        WHERE name = #{name}
+    </select>
+
+    <insert id="insertProduct">
+        INSERT INTO membership_products (name, price, bonus_amount)
+        VALUES (#{name}, #{price}, #{bonusAmount})
+    </insert>
+
+    <update id="updateProduct">
+        UPDATE membership_products
+        SET name = #{name},
+            price = #{price},
+            bonus_amount = #{bonusAmount}
+        WHERE id = #{id}
+    </update>
+</mapper>

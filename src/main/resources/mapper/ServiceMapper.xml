@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nailshop.mapper.ServiceMapper">
+    <select id="findAll" resultType="com.nailshop.domain.ServiceItem">
+        SELECT id, name, price, duration_minutes
+        FROM services
+        ORDER BY id
+    </select>
+
+    <select id="findById" resultType="com.nailshop.domain.ServiceItem">
+        SELECT id, name, price, duration_minutes
+        FROM services
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByName" resultType="com.nailshop.domain.ServiceItem">
+        SELECT id, name, price, duration_minutes
+        FROM services
+        WHERE name = #{name}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO services (name, price, duration_minutes)
+        VALUES (#{name}, #{price}, #{durationMinutes})
+    </insert>
+
+    <update id="update">
+        UPDATE services
+        SET name = #{name},
+            price = #{price},
+            duration_minutes = #{durationMinutes}
+        WHERE id = #{id}
+    </update>
+</mapper>

@@ -23,6 +23,8 @@ spring:
     datatype:
       datetime:
         write-dates-as-timestamps: false
+    deserialization: # 원 단위 및 분 단위 소수 입력 거부
+      accept-float-as-int: false
   web:
     # 오류 응답의 내부 메시지 및 스택 트레이스 노출 방지
     error:

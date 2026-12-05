@@ -54,7 +54,8 @@ public class SecurityConfig {
 
 	@Bean
 	SecurityFilterChain securityFilterChain(HttpSecurity http, HttpSessionSecurityContextRepository contextRepository,
-			HttpSessionCsrfTokenRepository csrfRepository, JsonMapper jsonMapper,  SessionRegistry sessionRegistry) throws Exception {
+			HttpSessionCsrfTokenRepository csrfRepository, JsonMapper jsonMapper, SessionRegistry sessionRegistry)
+			throws Exception {
 
 		http.authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.GET, "/login", "/js/auth.js").permitAll()
@@ -63,6 +64,12 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/users/assignees").hasAnyRole("ADMIN", "STAFF")
 				.requestMatchers("/api/users", "/api/users/**", "/settings", "/settings/**", "/sales", "/sales/**",
 						"/api/sales", "/api/sales/**")
+				.hasRole("ADMIN")
+				// 기준 데이터 목록은 직원도 조회 가능, 등록 및 수정은 관리자 전용
+				.requestMatchers(HttpMethod.GET, "/api/services", "/api/membership-products")
+				.hasAnyRole("ADMIN", "STAFF")
+				.requestMatchers("/api/services", "/api/services/**", "/api/membership-products",
+						"/api/membership-products/**")
 				.hasRole("ADMIN").anyRequest().hasAnyRole("ADMIN", "STAFF"))
 				.securityContext(context -> context.securityContextRepository(contextRepository))
 				.csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)).requestCache(AbstractHttpConfigurer::disable)
@@ -95,7 +102,7 @@ public class SecurityConfig {
 				response.sendRedirect("/login");
 			}
 		}), CsrfFilter.class);
-		
+
 		return http.build();
 	}
 
