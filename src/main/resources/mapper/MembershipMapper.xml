@@ -1,37 +1,129 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <mapper namespace="com.nailshop.mapper.MembershipMapper">
-    <select id="findAllProducts" resultType="com.nailshop.domain.MembershipProduct">
-        SELECT id, name, price, bonus_amount
-        FROM membership_products
-        ORDER BY id
-    </select>
+	<select id="findAllProducts"
+		resultType="com.nailshop.domain.MembershipProduct">
+		SELECT id, name, price, bonus_amount
+		FROM membership_products
+		ORDER BY id
+	</select>
 
-    <select id="findProductById" resultType="com.nailshop.domain.MembershipProduct">
-        SELECT id, name, price, bonus_amount
-        FROM membership_products
-        WHERE id = #{id}
-    </select>
+	<select id="findProductById"
+		resultType="com.nailshop.domain.MembershipProduct">
+		SELECT id, name, price, bonus_amount
+		FROM membership_products
+		WHERE id = #{id}
+	</select>
 
-    <select id="findProductByName" resultType="com.nailshop.domain.MembershipProduct">
-        SELECT id, name, price, bonus_amount
-        FROM membership_products
-        WHERE name = #{name}
-    </select>
+	<select id="findProductByName"
+		resultType="com.nailshop.domain.MembershipProduct">
+		SELECT id, name, price, bonus_amount
+		FROM membership_products
+		WHERE name = #{name}
+	</select>
 
-    <insert id="insertProduct">
-        INSERT INTO membership_products (name, price, bonus_amount)
-        VALUES (#{name}, #{price}, #{bonusAmount})
-    </insert>
+	<insert id="insertProduct">
+		INSERT INTO membership_products (name, price, bonus_amount)
+		VALUES (#{name}, #{price}, #{bonusAmount})
+	</insert>
 
-    <update id="updateProduct">
-        UPDATE membership_products
-        SET name = #{name},
-            price = #{price},
-            bonus_amount = #{bonusAmount}
-        WHERE id = #{id}
-    </update>
+	<update id="updateProduct">
+		UPDATE membership_products
+		SET name = #{name},
+		price = #{price},
+		bonus_amount = #{bonusAmount}
+		WHERE id = #{id}
+	</update>
+
+	<!-- 상품 수정과 구매가 동시에 실행되어도 최신 가격 확인 -->
+	<select id="lockProduct" resultType="com.nailshop.domain.MembershipProduct">
+		SELECT id, name, price, bonus_amount
+		FROM membership_products
+		WHERE id = #{id}
+		FOR UPDATE
+	</select>
+
+	<!-- 만료 기준 시각 기록, 남은 금액 및 수납 정보 보존 -->
+	<update id="expireDue"> UPDATE membership_purchases SET status = 'EXPIRED',
+		expired_at = expires_at WHERE status = 'ACTIVE' AND remaining_amount > 0
+		AND expires_at &lt;= #{now} <if test="customerId != null">
+			AND customer_id = #{customerId}
+		</if>
+	</update>
+
+	<!-- 조회 시 사용 가능 금액 계산 (원본 잔액과 구분) -->
+	<sql id="purchaseColumns">
+		p.id, p.customer_id, c.name AS customer_name,
+		p.product_id, p.product_name, p.paid_amount,
+		p.bonus_amount, p.remaining_amount,
+		CASE
+		WHEN p.status = 'ACTIVE' AND p.expires_at > #{now}
+		THEN p.remaining_amount ELSE 0
+		END AS available_amount,
+		p.payment_method, p.status, p.purchased_at, p.expires_at,
+		p.purchased_by, p.expired_at, p.refund_amount,
+		p.refund_method, p.refund_reason, p.refunded_at, p.refunded_by
+	</sql>
+
+	<select id="countPurchases" resultType="long"> SELECT COUNT(*) FROM
+		membership_purchases <where>
+			<if test="customerId != null">
+				customer_id = #{customerId}
+			</if>
+		</where>
+	</select>
+
+	<select id="findPurchases"
+		resultType="com.nailshop.dto.membership.MembershipPurchase"> SELECT <include
+			refid="purchaseColumns" /> FROM membership_purchases p JOIN
+		customers c ON c.id = p.customer_id <where>
+			<if test="customerId != null">
+				p.customer_id = #{customerId}
+			</if>
+		</where>
+		ORDER BY p.purchased_at DESC, p.id DESC LIMIT #{limit} OFFSET #{offset} </select>
+
+	<select id="findPurchaseById"
+		resultType="com.nailshop.dto.membership.MembershipPurchase"> SELECT <include
+			refid="purchaseColumns" /> FROM membership_purchases p JOIN
+		customers c ON c.id = p.customer_id WHERE p.id = #{id} </select>
+
+	<select id="findPurchaseByRequestKey"
+		resultType="com.nailshop.dto.membership.MembershipPurchase"> SELECT <include
+			refid="purchaseColumns" /> FROM membership_purchases p JOIN
+		customers c ON c.id = p.customer_id WHERE p.request_key = #{requestKey} </select>
+
+	<!-- 상품 정보는 구매 당시 값으로 저장, 충전도 별도 행 생성 -->
+	<insert id="insertPurchase">
+		INSERT INTO membership_purchases (
+		customer_id, product_id, product_name, paid_amount,
+		bonus_amount, remaining_amount, payment_method, status,
+		purchased_at, expires_at, purchased_by, request_key
+		)
+		VALUES (
+		#{customerId}, #{productId}, #{productName}, #{paidAmount},
+		#{bonusAmount}, #{remainingAmount}, #{paymentMethod}, 'ACTIVE',
+		#{purchasedAt}, #{expiresAt}, #{purchasedBy}, #{requestKey}
+		)
+	</insert>
+
+	<select id="lockPurchase" resultType="long">
+		SELECT id
+		FROM membership_purchases
+		WHERE id = #{id}
+		FOR UPDATE
+	</select>
+
+	<!-- 환불 후 기존 remaining_amount는 변경하지 않음 -->
+	<update id="refundPurchase">
+		UPDATE membership_purchases
+		SET status = 'REFUNDED',
+		refund_amount = #{refundAmount},
+		refund_method = #{refundMethod},
+		refund_reason = #{refundReason},
+		refunded_at = #{refundedAt},
+		refunded_by = #{refundedBy}
+		WHERE id = #{id}
+	</update>
 </mapper>

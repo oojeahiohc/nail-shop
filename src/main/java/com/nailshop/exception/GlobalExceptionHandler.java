@@ -58,6 +58,14 @@ public class GlobalExceptionHandler {
 				switch (error.getField()) {
 				case "durationMinutes" -> "duration_minutes";
 				case "bonusAmount" -> "bonus_amount";
+				case "customerId" -> "customer_id";
+				case "productId" -> "product_id";
+				case "expectedPrice" -> "expected_price";
+				case "paymentMethod" -> "payment_method";
+				case "requestKey" -> "request_key";
+				case "refundAmount" -> "refund_amount";
+				case "refundMethod" -> "refund_method";
+				case "refundReason" -> "refund_reason";
 				default -> error.getField();
 				}, error.getDefaultMessage())).toList();
 
