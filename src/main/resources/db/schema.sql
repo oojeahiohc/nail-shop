@@ -28,3 +28,85 @@ CREATE TABLE membership_products (
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
         ON UPDATE CURRENT_TIMESTAMP(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE customers (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL,
+    phone VARCHAR(20) NOT NULL UNIQUE,
+    notes TEXT,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+    INDEX idx_customers_name (name)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 고객 최근 방문일 조회에 필요한 예약 테이블 선행 생성
+CREATE TABLE reservations (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    customer_id BIGINT NOT NULL,
+    staff_id BIGINT NOT NULL,
+    created_by BIGINT NOT NULL,
+    visit_type VARCHAR(12) NOT NULL
+        CHECK (visit_type IN ('ADVANCE', 'WALK_IN')),
+    start_at DATETIME(6) NOT NULL,
+    end_at DATETIME(6) NOT NULL CHECK (end_at > start_at),
+    status VARCHAR(12) NOT NULL DEFAULT 'BOOKED'
+        CHECK (status IN ('BOOKED', 'COMPLETED', 'CANCELLED', 'NO_SHOW')),
+    payment_status VARCHAR(12) NOT NULL DEFAULT 'UNPAID'
+        CHECK (payment_status IN ('UNPAID', 'PAID', 'REFUNDED')),
+    notes TEXT,
+    completed_at DATETIME(6),
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)
+        ON UPDATE CURRENT_TIMESTAMP(6),
+    FOREIGN KEY (customer_id) REFERENCES customers(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (staff_id) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (created_by) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    INDEX idx_reservations_staff_time (staff_id, start_at, end_at),
+    INDEX idx_reservations_start_status (start_at, status),
+    INDEX idx_reservations_customer_start (customer_id, start_at, id),
+    INDEX idx_reservations_customer_completed (customer_id, completed_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 회원권 보유 여부 및 사용 가능 잔액 조회에 필요한 구매 테이블 선행 생성
+CREATE TABLE membership_purchases (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    customer_id BIGINT NOT NULL,
+    product_id BIGINT NOT NULL,
+    product_name VARCHAR(100) NOT NULL,
+    paid_amount BIGINT NOT NULL CHECK (paid_amount > 0),
+    bonus_amount BIGINT NOT NULL CHECK (bonus_amount >= 0),
+    remaining_amount BIGINT NOT NULL
+        CHECK (remaining_amount >= 0
+            AND remaining_amount <= paid_amount + bonus_amount),
+    payment_method VARCHAR(12) NOT NULL
+        CHECK (payment_method IN ('CASH', 'CARD', 'TRANSFER')),
+    status VARCHAR(12) NOT NULL DEFAULT 'ACTIVE'
+        CHECK (status IN ('ACTIVE', 'EXHAUSTED', 'EXPIRED', 'REFUNDED')),
+    purchased_at DATETIME(6) NOT NULL,
+    expires_at DATETIME(6) NOT NULL CHECK (expires_at > purchased_at),
+    purchased_by BIGINT NOT NULL,
+    expired_at DATETIME(6),
+    refund_amount BIGINT CHECK (refund_amount > 0),
+    refund_method VARCHAR(12)
+        CHECK (refund_method IN ('CASH', 'CARD', 'TRANSFER')),
+    refund_reason VARCHAR(500),
+    refunded_at DATETIME(6),
+    refunded_by BIGINT,
+    request_key CHAR(36) NOT NULL UNIQUE,
+    FOREIGN KEY (customer_id) REFERENCES customers(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (product_id) REFERENCES membership_products(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (purchased_by) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (refunded_by) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    INDEX idx_membership_customer_available (customer_id, status, expires_at, id),
+    INDEX idx_membership_customer_purchased (customer_id, purchased_at, id),
+    INDEX idx_membership_purchased (purchased_at),
+    INDEX idx_membership_refunded (refunded_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

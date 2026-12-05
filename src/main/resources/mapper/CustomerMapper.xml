@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nailshop.mapper.CustomerMapper">
+
+    <!-- 현재 사용 가능한 회원권 조건 (조회 중 잔액 및 상태 변경 없음) -->
+    <sql id="availableCondition">
+        m.customer_id = c.id
+        AND m.status = 'ACTIVE'
+        AND m.expires_at > CURRENT_TIMESTAMP(6)
+    </sql>
+
+    <!-- 목록과 상세에 공통으로 필요한 고객 정보 -->
+    <sql id="summaryColumns">
+        c.id, c.name, c.phone,
+        EXISTS (
+            SELECT 1 FROM membership_purchases m
+            WHERE <include refid="availableCondition"/>
+        ) AS has_membership,
+        COALESCE((
+            SELECT SUM(m.remaining_amount)
+            FROM membership_purchases m
+            WHERE <include refid="availableCondition"/>
+        ), 0) AS available_balance,
+        (
+            SELECT MAX(r.completed_at)
+            FROM reservations r
+            WHERE r.customer_id = c.id
+              AND r.status = 'COMPLETED'
+        ) AS last_visit_at
+    </sql>
+
+    <!-- 검색 결과 수와 목록에 동일한 조건 적용 -->
+    <sql id="searchCondition">
+        <where>
+            <if test="q != null and q != ''">
+                (
+                    LOCATE(#{q}, c.name) > 0
+                    <if test="phoneQuery != null and phoneQuery != ''">
+                        OR LOCATE(#{phoneQuery}, c.phone) > 0
+                    </if>
+                )
+            </if>
+        </where>
+    </sql>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*)
+        FROM customers c
+        <include refid="searchCondition"/>
+    </select>
+
+    <select id="findPage" resultType="com.nailshop.dto.customer.CustomerSummary">
+        SELECT <include refid="summaryColumns"/>
+        FROM customers c
+        <include refid="searchCondition"/>
+        ORDER BY c.created_at DESC, c.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findById" resultType="com.nailshop.dto.customer.CustomerDetail">
+        SELECT <include refid="summaryColumns"/>,
+            c.notes, c.created_at, c.updated_at
+        FROM customers c
+        WHERE c.id = #{id}
+    </select>
+
+    <select id="findByPhone" resultType="com.nailshop.dto.customer.CustomerDetail">
+        SELECT <include refid="summaryColumns"/>,
+            c.notes, c.created_at, c.updated_at
+        FROM customers c
+        WHERE c.phone = #{phone}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO customers (name, phone, notes)
+        VALUES (#{name}, #{phone}, #{notes,jdbcType=LONGVARCHAR})
+    </insert>
+
+    <update id="update">
+        UPDATE customers
+        SET name = #{name},
+            phone = #{phone},
+            notes = #{notes,jdbcType=LONGVARCHAR}
+        WHERE id = #{id}
+    </update>
+</mapper>
