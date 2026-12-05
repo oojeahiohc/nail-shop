@@ -7,6 +7,7 @@
 		<nav aria-label="주 메뉴">
 			<a th:href="@{/dashboard}">대시보드</a>
 			<a th:href="@{/customers}">고객 관리</a>
+			<a th:href="@{/memberships}">회원권 관리</a>
 			<a th:if="${admin}" th:href="@{/settings}">환경 설정</a>
 		</nav>
 		<form id="logout-form" method="post" th:action="@{/api/auth/logout}">

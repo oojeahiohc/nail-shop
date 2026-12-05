@@ -50,4 +50,12 @@ public class PageController {
         model.addAttribute("customerId", id);
         return "customer/detail";
     }
+    
+    // 회원권 관리 화면
+    @GetMapping("/memberships")
+    public String memberships(@AuthenticationPrincipal AccountPrincipal user,
+            Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        return "membership/list";
+    }
 }
