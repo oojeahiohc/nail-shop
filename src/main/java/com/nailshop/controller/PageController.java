@@ -1,26 +1,28 @@
 package com.nailshop.controller;
 
-import com.nailshop.mapper.EnvironmentMapper;
-import org.springframework.context.annotation.Profile;
+import com.nailshop.service.AuthService.AccountPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
-@Profile({"local", "test"}) // 로컬 및 테스트 환경에서만 제공
 public class PageController {
 
-    private final EnvironmentMapper environmentMapper;
-
-    public PageController(EnvironmentMapper environmentMapper) {
-        this.environmentMapper = environmentMapper;
+    @GetMapping("/")
+    public String index() {
+        return "redirect:/dashboard";
     }
 
-    // 연결 확인용 임시 화면, 업무 화면 구현 시 교체
-    @GetMapping("/")
-    public String index(Model model) {
-        // 실제 DB 조회 결과를 Thymeleaf 화면에 전달
-        model.addAttribute("databaseName", environmentMapper.databaseName());
-        return "environment";
+    @GetMapping("/login")
+    public String login(@AuthenticationPrincipal AccountPrincipal user) {
+        return user == null ? "login" : "redirect:/dashboard";
+    }
+
+    @GetMapping("/dashboard")
+    public String dashboard(@AuthenticationPrincipal AccountPrincipal user,
+            Model model) {
+        model.addAttribute("userName", user.getDisplayName());
+        return "dashboard";
     }
 }

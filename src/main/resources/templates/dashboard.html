@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>대시보드 - Nail Shop</title>
+    <script src="/js/auth.js" defer></script>
+</head>
+<body>
+    <header>
+        <p>Nail Shop</p>
+        <form id="logout-form" method="post" th:action="@{/api/auth/logout}">
+            <button type="submit">로그아웃</button>
+        </form>
+        <p id="auth-message" role="alert"></p>
+    </header>
+    <main>
+        <h1>대시보드</h1>
+        <p>로그인 사용자: <span th:text="${userName}"></span></p>
+    </main>
+</body>
+</html>

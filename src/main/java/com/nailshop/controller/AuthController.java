@@ -43,8 +43,8 @@ public class AuthController {
     @PostMapping(value = "/login",
             consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<?> login(
-            @RequestParam(defaultValue = "") String username,
-            @RequestParam(defaultValue = "") String password,
+    		@RequestParam(name = "username", defaultValue = "") String username,
+    		@RequestParam(name = "password", defaultValue = "") String password,
             HttpServletRequest request, HttpServletResponse response) {
 
         var errors = new ArrayList<FieldError>();
