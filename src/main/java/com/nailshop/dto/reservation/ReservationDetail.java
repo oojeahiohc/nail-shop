@@ -24,7 +24,7 @@ public record ReservationDetail(
     String notes,
     List<ReservationItem> plannedItems,
     List<ReservationItem> actualItems,
-    List<Object> photos,
+    List<Photo> photos,
     Long subtotalAmount,
     Long retainedMembershipAmount,
     Object latestPayment,
