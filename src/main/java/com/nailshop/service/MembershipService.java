@@ -14,6 +14,7 @@ import java.util.List;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.nailshop.dto.membership.MembershipUsage;
 
 // 구매 및 환불 업무 규칙
 @Service
@@ -151,5 +152,22 @@ public class MembershipService {
     private LocalDateTime now() {
         return LocalDateTime.now(ZoneId.of("Asia/Seoul"))
                 .truncatedTo(ChronoUnit.MICROS);
+    }
+    
+    @Transactional(readOnly = true)
+    public Page<MembershipUsage> getUsages(Long id, int page) {
+        if (page < 1) {
+            throw new ApiException(400, "INVALID_INPUT", "페이지는 1 이상이어야 합니다.");
+        }
+        if (membershipMapper.findPurchaseById(id, now()) == null) {
+            throw new ApiException(404, "NOT_FOUND", "회원권 구매 건이 없습니다.");
+        }
+
+        long count = membershipMapper.countUsages(id);
+        long offset = (page - 1L) * Page.SIZE;
+        List<MembershipUsage> items = offset >= count ? List.of()
+                : membershipMapper.findUsages(id, Page.SIZE, offset);
+
+        return Page.of(items, page, count);
     }
 }

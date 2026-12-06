@@ -39,14 +39,17 @@ public class ReservationService {
 	private final ServiceMapper serviceMapper;
 	private final UserMapper userMapper;
 	private final PhotoMapper photoMapper;
+	private final PaymentService paymentService;
 
 	public ReservationService(ReservationMapper reservationMapper, CustomerMapper customerMapper,
-			ServiceMapper serviceMapper, UserMapper userMapper, PhotoMapper photoMapper) {
+			ServiceMapper serviceMapper, UserMapper userMapper, PhotoMapper photoMapper,
+			PaymentService paymentService) {
 		this.reservationMapper = reservationMapper;
 		this.customerMapper = customerMapper;
 		this.serviceMapper = serviceMapper;
 		this.userMapper = userMapper;
 		this.photoMapper = photoMapper;
+		this.paymentService = paymentService;
 	}
 
 	// 일정 조회, 종료 시각은 조회 구간에 포함하지 않음
@@ -313,7 +316,7 @@ public class ReservationService {
 		return ReservationSummary.of(r, names);
 	}
 
-	// 예약 상세에 실제 시술 및 조회 가능한 사진 포함
+	// 최신 결제와 실제 시술 정보를 함께 제공
 	private ReservationDetail buildDetail(Reservation r) {
 		var planned = reservationMapper.findItems(r.id(), "PLANNED");
 		var actual = reservationMapper.findItems(r.id(), "ACTUAL");
@@ -322,12 +325,15 @@ public class ReservationService {
 
 		long subtotal = subtotal(actual);
 		var photos = photoMapper.findActive(r.id()).stream().map(Photo::of).toList();
+		var latest = paymentService.latest(r.id());
 
-		String token = TreatmentToken.create(r.id(), actual, null, null, 0L);
+		long retained = latest != null && "REFUNDED".equals(latest.status()) ? latest.membershipAmount() : 0L;
+		String token = TreatmentToken.create(r.id(), actual, latest == null ? null : latest.id(),
+				latest == null ? null : latest.status(), retained);
 
 		return new ReservationDetail(r.id(), r.customerId(), r.customerName(), r.customerPhone(), r.staffId(),
 				r.staffName(), r.visitType(), r.startAt(), r.endAt(), r.status(), r.paymentStatus(), r.completedAt(),
-				names, customer(r.customerId()), r.notes(), planned, actual, photos, subtotal, 0L, null, token);
+				names, customer(r.customerId()), r.notes(), planned, actual, photos, subtotal, retained, latest, token);
 	}
 
 	// 실제 시술 등록 및 수정 (예정 시술에는 영향 없음)
