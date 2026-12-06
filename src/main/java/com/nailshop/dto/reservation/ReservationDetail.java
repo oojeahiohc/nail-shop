@@ -4,6 +4,7 @@ import com.nailshop.domain.ReservationItem;
 import com.nailshop.dto.customer.CustomerSummary;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.nailshop.dto.payment.PaymentDetail;
 
 // 예약 상세 응답
 public record ReservationDetail(
@@ -27,6 +28,6 @@ public record ReservationDetail(
     List<Photo> photos,
     Long subtotalAmount,
     Long retainedMembershipAmount,
-    Object latestPayment,
+    PaymentDetail latestPayment,
     String treatmentToken
 ) {}

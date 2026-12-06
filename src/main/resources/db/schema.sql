@@ -152,3 +152,79 @@ CREATE TABLE reservation_photos (
     INDEX idx_reservation_photos_active (reservation_id, delete_requested_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 시술 결제 및 취소 후 재결제의 원본 기록
+CREATE TABLE payments (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    reservation_id BIGINT NOT NULL,
+    attempt_no INT NOT NULL CHECK (attempt_no > 0),
+    status VARCHAR(12) NOT NULL CHECK (status IN ('PAID', 'REFUNDED')),
+    subtotal_amount BIGINT NOT NULL CHECK (subtotal_amount >= 0),
+    discount_amount BIGINT NOT NULL CHECK (discount_amount BETWEEN 0 AND subtotal_amount),
+    total_amount BIGINT NOT NULL CHECK (total_amount = subtotal_amount - discount_amount),
+    retained_membership_amount BIGINT NOT NULL DEFAULT 0
+        CHECK (retained_membership_amount BETWEEN 0 AND total_amount),
+    paid_at DATETIME(6) NOT NULL,
+    paid_by BIGINT NOT NULL,
+    cancel_reason VARCHAR(500),
+    cancelled_at DATETIME(6),
+    cancelled_by BIGINT,
+    request_key CHAR(36) NOT NULL UNIQUE,
+    CHECK ((status = 'PAID' AND cancel_reason IS NULL
+        AND cancelled_at IS NULL AND cancelled_by IS NULL)
+        OR (status = 'REFUNDED' AND cancel_reason IS NOT NULL
+        AND cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL)),
+    UNIQUE (reservation_id, attempt_no),
+    INDEX idx_payments_paid (paid_at),
+    INDEX idx_payments_cancelled (cancelled_at),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (paid_by) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (cancelled_by) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 결제 수단별 사용 금액 기록 (현금, 카드, 계좌이체, 회원권)
+CREATE TABLE payment_methods (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    payment_id BIGINT NOT NULL,
+    method VARCHAR(12) NOT NULL
+        CHECK (method IN ('CASH', 'CARD', 'TRANSFER', 'MEMBERSHIP')),
+    amount BIGINT NOT NULL CHECK (amount > 0),
+    UNIQUE (payment_id, method),
+    FOREIGN KEY (payment_id) REFERENCES payments(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 결제 당시 시술명, 가격, 할인 및 회원권 배분 스냅샷
+CREATE TABLE payment_items (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    payment_id BIGINT NOT NULL,
+    service_id BIGINT NOT NULL,
+    service_name VARCHAR(100) NOT NULL,
+    price BIGINT NOT NULL CHECK (price >= 0),
+    discount_amount BIGINT NOT NULL CHECK (discount_amount BETWEEN 0 AND price),
+    membership_share BIGINT NOT NULL
+        CHECK (membership_share BETWEEN 0 AND price - discount_amount),
+    INDEX idx_payment_items_service (payment_id, service_id),
+    FOREIGN KEY (payment_id) REFERENCES payments(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (service_id) REFERENCES services(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 구매 건별 신규 회원권 차감 이력
+CREATE TABLE membership_usages (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    purchase_id BIGINT NOT NULL,
+    payment_id BIGINT NOT NULL,
+    amount BIGINT NOT NULL CHECK (amount > 0),
+    used_at DATETIME(6) NOT NULL,
+    UNIQUE (payment_id, purchase_id),
+    INDEX idx_membership_usages_purchase (purchase_id, used_at, id),
+    FOREIGN KEY (purchase_id) REFERENCES membership_purchases(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (payment_id) REFERENCES payments(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
