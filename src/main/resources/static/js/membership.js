@@ -74,9 +74,9 @@
         }
 
         customerMessage.textContent = data.total_count === 0
-                ? '검색 결과가 없습니다.' : '전체 ' + data.total_count + '건';
+            ? '검색 결과가 없습니다.' : '전체 ' + data.total_count + '건';
         $('#customer-page').textContent = data.total_pages === 0
-                ? '0건' : data.page + ' / ' + data.total_pages;
+            ? '0건' : data.page + ' / ' + data.total_pages;
         $('#customer-prev').disabled = data.page <= 1;
         $('#customer-next').disabled = data.page >= data.total_pages;
         $('#customer-prev').onclick = () => runSearch(data.page - 1);
@@ -139,18 +139,70 @@
 
         // 결과 없음과 페이지 범위 초과 구분
         listMessage.textContent = data.total_count === 0
-                ? '구매 이력이 없습니다.'
-                : data.page > data.total_pages
-                    ? '페이지 범위를 벗어났습니다.'
-                    : '전체 ' + data.total_count + '건';
+            ? '구매 이력이 없습니다.'
+            : data.page > data.total_pages
+                ? '페이지 범위를 벗어났습니다.'
+                : '전체 ' + data.total_count + '건';
 
         $('#purchase-page').textContent = data.total_pages === 0
-                ? '0건' : data.page + ' / ' + data.total_pages;
+            ? '0건' : data.page + ' / ' + data.total_pages;
         $('#purchase-prev').disabled = data.total_pages === 0 || data.page <= 1;
         $('#purchase-next').disabled = data.page >= data.total_pages;
         $('#purchase-prev').onclick = () => goToPage(
-                Math.min(data.page - 1, data.total_pages));
+            Math.min(data.page - 1, data.total_pages));
         $('#purchase-next').onclick = () => goToPage(data.page + 1);
+    }
+
+    let usageSequence = 0;
+
+    // 선택 구매 건과 페이지에 해당하는 실제 차감 이력 조회
+    async function loadUsages(id, page) {
+        const sequence = ++usageSequence;
+        const message = $('#usage-message');
+        message.textContent = '조회 중입니다.';
+        const data = await request(endpoint + '/' + id + '/usages?page=' + page);
+
+        // 이전에 선택한 구매 건의 늦은 응답 무시
+        if (sequence !== usageSequence || selectedPurchase?.id !== id) return;
+
+        const list = $('#usage-list');
+        list.replaceChildren();
+
+        for (const item of data.items) {
+            const row = list.insertRow();
+            row.insertCell().textContent = item.used_at.replace('T', ' ').slice(0, 16);
+            row.insertCell().textContent = money(item.amount);
+
+            const link = document.createElement('a');
+            link.href = '/reservations/' + item.reservation_id;
+            link.textContent = '예약 상세';
+            row.insertCell().append(link);
+        }
+
+        message.textContent = data.total_count === 0
+            ? '차감 이력이 없습니다.'
+            : data.page > data.total_pages ? '페이지 범위를 벗어났습니다.'
+                : '전체 ' + data.total_count + '건';
+
+        $('#usage-page').textContent = data.total_pages === 0
+            ? '0건' : data.page + ' / ' + data.total_pages;
+
+        const previous = $('#usage-prev');
+        const next = $('#usage-next');
+        previous.disabled = data.total_pages === 0 || data.page <= 1;
+        next.disabled = data.page >= data.total_pages;
+
+        previous.onclick = () => refreshUsages(id,
+            Math.min(data.page - 1, data.total_pages));
+        next.onclick = () => refreshUsages(id, data.page + 1);
+    }
+
+    function refreshUsages(id, page) {
+        loadUsages(id, page).catch(error => {
+            if (selectedPurchase?.id === id) {
+                $('#usage-message').textContent = error.message;
+            }
+        });
     }
 
     // 선택 구매 건의 원본 잔액 및 환불 이력 표시
@@ -191,6 +243,11 @@
         refundForm.elements.refund_amount.max = Math.min(limit, Number.MAX_SAFE_INTEGER);
         refundForm.hidden = item.status !== 'ACTIVE' || item.available_amount <= 0;
         detail.hidden = false;
+		$('#usage-list').replaceChildren();
+		$('#usage-page').textContent = '';
+		$('#usage-prev').disabled = true;
+		$('#usage-next').disabled = true;
+		refreshUsages(item.id, 1);
     }
 
     // 회원권 자체 환불 (서버에서 상태와 환불 상한 재검증)
@@ -252,10 +309,10 @@
         const bonus = Number(fields.bonus_amount.value);
         const total = selectedProduct ? selectedProduct.price + bonus : NaN;
         $('#initial-amount').textContent = selectedProduct
-                && fields.bonus_amount.value !== ''
-                && Number.isSafeInteger(bonus) && bonus >= 0
-                && Number.isSafeInteger(total)
-                ? money(total) : '-';
+            && fields.bonus_amount.value !== ''
+            && Number.isSafeInteger(bonus) && bonus >= 0
+            && Number.isSafeInteger(total)
+            ? money(total) : '-';
     }
 
     function selectProduct() {
@@ -277,8 +334,8 @@
 
         const bonus = Number(fields.bonus_amount.value);
         if (!Number.isSafeInteger(selectedProduct.price)
-                || !Number.isSafeInteger(bonus) || bonus < 0
-                || !Number.isSafeInteger(selectedProduct.price + bonus)) {
+            || !Number.isSafeInteger(bonus) || bonus < 0
+            || !Number.isSafeInteger(selectedProduct.price + bonus)) {
             message.textContent = '적립 금액을 확인해 주세요.';
             return;
         }
