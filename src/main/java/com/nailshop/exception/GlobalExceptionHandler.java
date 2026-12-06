@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 // 서버에서 발생한 예외를 공통 오류 응답으로 반환
 @RestControllerAdvice
@@ -74,10 +76,18 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({
         HttpMessageNotReadableException.class,
         MethodArgumentTypeMismatchException.class,
-        MissingServletRequestParameterException.class
+        MissingServletRequestParameterException.class,
+        MissingServletRequestPartException.class
     })
     public ResponseEntity<ErrorResponse> invalidRequest() {
         return ResponseEntity.badRequest()
                 .body(ErrorResponse.of("INVALID_INPUT", "요청 형식이 올바르지 않습니다."));
+    }
+    
+    // Multipart 용량 제한 초과 (413)
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ErrorResponse> fileTooLarge() {
+        return ResponseEntity.status(413)
+                .body(ErrorResponse.of("FILE_TOO_LARGE", "사진은 파일당 5MB 이하여야 합니다."));
     }
 }
