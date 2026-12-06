@@ -81,8 +81,8 @@
 			<if test="customerId != null">
 				p.customer_id = #{customerId}
 			</if>
-		</where>
-		ORDER BY p.purchased_at DESC, p.id DESC LIMIT #{limit} OFFSET #{offset} </select>
+		</where> ORDER
+		BY p.purchased_at DESC, p.id DESC LIMIT #{limit} OFFSET #{offset} </select>
 
 	<select id="findPurchaseById"
 		resultType="com.nailshop.dto.membership.MembershipPurchase"> SELECT <include
@@ -126,4 +126,39 @@
 		refunded_by = #{refundedBy}
 		WHERE id = #{id}
 	</update>
+
+	<select id="lockActivePurchases" resultType="long" useCache="false"
+		flushCache="true">
+		SELECT id FROM membership_purchases
+		WHERE customer_id = #{customerId} AND status = 'ACTIVE'
+		AND remaining_amount > 0
+		ORDER BY expires_at, id
+		FOR UPDATE
+	</select>
+
+	<update id="deduct">
+		UPDATE membership_purchases
+		SET remaining_amount = #{remaining}, status = #{status}
+		WHERE id = #{id} AND status = 'ACTIVE'
+	</update>
+
+	<insert id="insertUsage">
+		INSERT INTO membership_usages (purchase_id, payment_id, amount, used_at)
+		VALUES (#{purchaseId}, #{paymentId}, #{amount}, #{usedAt})
+	</insert>
+
+	<select id="countUsages" resultType="long">
+		SELECT COUNT(*) FROM membership_usages WHERE purchase_id = #{purchaseId}
+	</select>
+
+	<select id="findUsages"
+		resultType="com.nailshop.dto.membership.MembershipUsage">
+		SELECT u.id, u.purchase_id, u.payment_id, p.reservation_id, u.amount,
+		u.used_at
+		FROM membership_usages u
+		JOIN payments p ON p.id = u.payment_id
+		WHERE u.purchase_id = #{purchaseId}
+		ORDER BY u.used_at DESC, u.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
 </mapper>

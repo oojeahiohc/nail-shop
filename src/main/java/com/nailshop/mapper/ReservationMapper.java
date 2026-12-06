@@ -84,4 +84,8 @@ public interface ReservationMapper {
 
     // 해당 예약의 시술 및 보상 협의 메모 변경
     int updateNotes(@Param("id") Long id, @Param("notes") String notes);
+    
+    // 최초 결제 완료
+    int completePayment(@Param("id") Long id,
+            @Param("completedAt") LocalDateTime completedAt);
 }

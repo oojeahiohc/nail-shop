@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nailshop.mapper.PaymentMapper">
+
+    <sql id="columns">
+        p.id, p.reservation_id, r.customer_id, c.name AS customer_name,
+        p.attempt_no, p.status, p.subtotal_amount, p.discount_amount,
+        p.total_amount, p.retained_membership_amount, p.paid_at, p.paid_by,
+        p.cancel_reason, p.cancelled_at, p.cancelled_by
+    </sql>
+
+    <sql id="fromPayment">
+        FROM payments p
+        JOIN reservations r ON r.id = p.reservation_id
+        JOIN customers c ON c.id = r.customer_id
+    </sql>
+
+    <sql id="filters">
+        <where>
+            <if test="customerId != null">AND r.customer_id = #{customerId}</if>
+            <if test="reservationId != null">AND p.reservation_id = #{reservationId}</if>
+        </where>
+    </sql>
+
+    <select id="findLatest" resultType="com.nailshop.domain.Payment">
+        SELECT <include refid="columns"/>
+        <include refid="fromPayment"/>
+        WHERE p.reservation_id = #{reservationId}
+        ORDER BY p.attempt_no DESC LIMIT 1
+    </select>
+
+    <select id="findById" resultType="com.nailshop.domain.Payment">
+        SELECT <include refid="columns"/>
+        <include refid="fromPayment"/>
+        WHERE p.id = #{id}
+    </select>
+
+    <select id="findByRequestKey" resultType="com.nailshop.domain.Payment">
+        SELECT <include refid="columns"/>
+        <include refid="fromPayment"/>
+        WHERE p.request_key = #{requestKey}
+    </select>
+
+    <select id="count" resultType="long">
+        SELECT COUNT(*) <include refid="fromPayment"/>
+        <include refid="filters"/>
+    </select>
+
+    <select id="findPage" resultType="com.nailshop.domain.Payment">
+        SELECT <include refid="columns"/>
+        <include refid="fromPayment"/>
+        <include refid="filters"/>
+        ORDER BY p.paid_at DESC, p.id DESC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="findMethods" resultType="com.nailshop.dto.payment.MethodAmount">
+        SELECT method, amount FROM payment_methods
+        WHERE payment_id = #{paymentId} ORDER BY id
+    </select>
+
+    <select id="findItems" resultType="com.nailshop.domain.PaymentItem">
+        SELECT id, service_id, service_name, price, discount_amount, membership_share
+        FROM payment_items WHERE payment_id = #{paymentId} ORDER BY id
+    </select>
+
+    <insert id="insert">
+        INSERT INTO payments (reservation_id, attempt_no, status,
+            subtotal_amount, discount_amount, total_amount,
+            retained_membership_amount, paid_at, paid_by, request_key)
+        VALUES (#{reservationId}, #{attemptNo}, 'PAID', #{subtotal},
+            #{discount}, #{total}, #{retained}, #{paidAt}, #{paidBy}, #{requestKey})
+    </insert>
+
+    <select id="lastInsertId" resultType="long" useCache="false" flushCache="true">
+        SELECT LAST_INSERT_ID()
+    </select>
+
+    <insert id="insertMethod">
+        INSERT INTO payment_methods (payment_id, method, amount)
+        VALUES (#{paymentId}, #{method}, #{amount})
+    </insert>
+
+    <insert id="insertItem">
+        INSERT INTO payment_items (payment_id, service_id, service_name,
+            price, discount_amount, membership_share)
+        VALUES (#{paymentId}, #{serviceId}, #{serviceName}, #{price},
+            #{discount}, #{membershipShare})
+    </insert>
+</mapper>

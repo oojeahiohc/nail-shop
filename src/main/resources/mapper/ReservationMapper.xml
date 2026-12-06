@@ -32,8 +32,7 @@
 		r.start_at &lt; #{end} AND r.end_at > #{start} <if
 			test="staffId != null">
 			AND r.staff_id = #{staffId}
-		</if> ORDER BY
-		r.start_at, r.id </select>
+		</if> ORDER BY r.start_at, r.id </select>
 
 	<!-- 전체 건수와 목록 조회에 동일 검색 조건 적용 -->
 	<sql id="searchCondition">
@@ -44,8 +43,7 @@
 			<if test="q != null and q != ''"> AND ( LOCATE(#{q}, c.name) > 0 <if
 					test="phoneQuery != null and phoneQuery != ''">
 					OR LOCATE(#{phoneQuery}, c.phone) > 0
-				</if>
-				) </if>
+				</if> ) </if>
 		</where>
 	</sql>
 
@@ -147,5 +145,12 @@
 
 	<update id="updateNotes">
 		UPDATE reservations SET notes = #{notes} WHERE id = #{id}
+	</update>
+
+	<update id="completePayment">
+		UPDATE reservations
+		SET status = 'COMPLETED', payment_status = 'PAID',
+		completed_at = #{completedAt}
+		WHERE id = #{id} AND status = 'BOOKED' AND payment_status = 'UNPAID'
 	</update>
 </mapper>
