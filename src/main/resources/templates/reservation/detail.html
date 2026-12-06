@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="_csrf" th:content="${_csrf.token}">
+	<meta name="_csrf_header" th:content="${_csrf.headerName}">
+	<title>예약 상세 - Nail Shop</title>
+	<script src="/js/auth.js" defer></script>
+	<script src="/js/reservation.js" defer></script>
+</head>
+
+<body>
+	<header th:replace="~{fragments/header :: header}"></header>
+	<main id="reservation-detail-page" th:data-reservation-id="${reservationId}">
+		<h1>예약 상세</h1>
+		<p><a href="/reservations">예약 목록</a>
+			<a id="reservation-customer-link" hidden>고객 상세</a>
+		</p>
+		<p id="reservation-message" role="status"></p>
+		<section id="reservation-info" hidden>
+			<h2>고객 및 예약 정보</h2>
+			<p id="reservation-customer"></p>
+			<dl id="reservation-summary"></dl>
+			<h2>예정 시술</h2>
+			<table>
+				<caption>예약 당시 예정 시술</caption>
+				<thead>
+					<tr>
+						<th scope="col">시술명</th>
+						<th scope="col">금액</th>
+						<th scope="col">소요 시간</th>
+					</tr>
+				</thead>
+				<tbody id="planned-list"></tbody>
+			</table>
+			<div id="reservation-actions" hidden>
+				<button id="edit-reservation" type="button">일정 변경</button>
+				<button id="cancel-reservation" type="button">예약 취소</button>
+				<button id="no-show-reservation" type="button">노쇼 처리</button>
+			</div>
+			<form id="reservation-form" hidden>
+				<fieldset id="reservation-fields" disabled>
+					<legend>일정, 방문 유형 및 예정 시술 변경</legend>
+					<p>
+						<label for="visit-type">방문 유형</label>
+						<select id="visit-type" name="visit_type" required>
+							<option value="ADVANCE">사전 예약</option>
+							<option value="WALK_IN">현장 방문</option>
+						</select>
+					</p>
+					<p>
+						<label for="start-at">예약 시작</label>
+						<input id="start-at" name="start_at" type="datetime-local" step="60" required>
+					</p>
+					<p>
+						<label for="staff-id">담당자</label>
+						<select id="staff-id" name="staff_id" required>
+							<option value="">선택</option>
+						</select>
+					</p>
+					<p>
+						<label for="service-select">시술 항목</label>
+						<select id="service-select">
+							<option value="">선택</option>
+						</select>
+						<button id="add-service" type="button">추가</button>
+					</p>
+					<table>
+						<caption>선택 예정 시술</caption>
+						<thead>
+							<tr>
+								<th scope="col">시술명</th>
+								<th scope="col">금액</th>
+								<th scope="col">소요 시간</th>
+								<th scope="col">제거</th>
+							</tr>
+						</thead>
+						<tbody id="planned-edit-list"></tbody>
+					</table>
+					<p>예상 종료 시각: <output id="expected-end">-</output></p>
+					<button type="submit">저장</button>
+					<button id="close-edit" type="button">닫기</button>
+				</fieldset>
+			</form>
+		</section>
+		<section>
+			<h2>실제 시술 및 결제</h2>
+			<p>실제 시술, 사진, 메모 및 결제 기능은 이후 단계에서 연동 예정입니다.</p>
+		</section>
+	</main>
+</body>
+
+</html>

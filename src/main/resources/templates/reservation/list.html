@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="_csrf" th:content="${_csrf.token}">
+	<meta name="_csrf_header" th:content="${_csrf.headerName}">
+	<title>예약 관리 - Nail Shop</title>
+	<script src="/js/auth.js" defer></script>
+	<script src="/js/reservation.js" defer></script>
+</head>
+
+<body>
+	<header th:replace="~{fragments/header :: header}"></header>
+	<main id="reservation-list-page">
+		<h1>예약 관리</h1>
+		<p><a href="/reservations/create">예약 등록</a></p>
+		<section>
+			<h2>날짜별 일정</h2>
+			<form id="calendar-form">
+				<label for="calendar-date">날짜</label>
+				<input id="calendar-date" name="date" type="date" required>
+				<label for="calendar-staff">담당자</label>
+				<select id="calendar-staff" name="staff_id">
+					<option value="">전체</option>
+				</select>
+				<button type="submit">조회</button>
+				<button id="day-prev" type="button">이전 날짜</button>
+				<button id="day-next" type="button">다음 날짜</button>
+			</form>
+			<table>
+				<caption>날짜별 예약</caption>
+				<thead>
+					<tr>
+						<th scope="col">예약 시간</th>
+						<th scope="col">고객 / 전화번호</th>
+						<th scope="col">담당자</th>
+						<th scope="col">시술</th>
+						<th scope="col">상태</th>
+						<th scope="col">실제 방문일</th>
+					</tr>
+				</thead>
+				<tbody id="calendar-list"></tbody>
+			</table>
+			<p id="calendar-message" role="status"></p>
+		</section>
+		<section>
+			<h2>고객 방문 이력 검색</h2>
+			<form id="reservation-search">
+				<label for="reservation-q">이름 또는 전화번호</label>
+				<input id="reservation-q" name="q" type="search">
+				<button type="submit">검색</button>
+			</form>
+			<table>
+				<caption>예약 및 방문 이력</caption>
+				<thead>
+					<tr>
+						<th scope="col">예약 시간</th>
+						<th scope="col">고객 / 전화번호</th>
+						<th scope="col">담당자</th>
+						<th scope="col">시술</th>
+						<th scope="col">상태</th>
+						<th scope="col">실제 방문일</th>
+					</tr>
+				</thead>
+				<tbody id="reservation-history-list"></tbody>
+			</table>
+			<p id="reservation-history-message" role="status"></p>
+			<nav aria-label="예약 이력 페이지">
+				<button id="reservation-history-prev" type="button" disabled>이전</button>
+				<span id="reservation-history-page"></span>
+				<button id="reservation-history-next" type="button" disabled>다음</button>
+			</nav>
+		</section>
+	</main>
+</body>
+
+</html>

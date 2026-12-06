@@ -8,6 +8,7 @@
 	<meta name="_csrf_header" th:content="${_csrf.headerName}">
 	<title>대시보드 - Nail Shop</title>
 	<script src="/js/auth.js" defer></script>
+	<script src="/js/dashboard.js" defer></script>
 </head>
 
 <body>
@@ -15,6 +16,25 @@
 	<main>
 		<h1>대시보드</h1>
 		<p>로그인 사용자: <span th:text="${userName}"></span></p>
+		<p>기준 날짜: <span id="dashboard-date"></span></p>
+		<h2>상태별 예약 현황</h2>
+		<ul id="dashboard-counts"></ul>
+		<h2>당일 예약 일정</h2>
+		<table>
+			<caption>당일 예약 일정</caption>
+			<thead>
+				<tr>
+					<th scope="col">시간</th>
+					<th scope="col">고객</th>
+					<th scope="col">담당자</th>
+					<th scope="col">시술</th>
+					<th scope="col">상태</th>
+				</tr>
+			</thead>
+			<tbody id="dashboard-list"></tbody>
+		</table>
+		<p id="dashboard-message" role="status"></p>
+		<p><a href="/reservations">예약 관리</a></p>
 	</main>
 </body>
 

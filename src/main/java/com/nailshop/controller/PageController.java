@@ -58,4 +58,29 @@ public class PageController {
         model.addAttribute("admin", "ADMIN".equals(user.getRole()));
         return "membership/list";
     }
+    
+    // 예약 관리 화면
+    @GetMapping("/reservations")
+    public String reservations(@AuthenticationPrincipal AccountPrincipal user,
+            Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        return "reservation/list";
+    }
+
+    // 예약 등록 화면
+    @GetMapping("/reservations/create")
+    public String createReservation(@AuthenticationPrincipal AccountPrincipal user,
+            Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        return "reservation/create";
+    }
+
+    // 예약 상세 화면
+    @GetMapping("/reservations/{reservation_id}")
+    public String reservation(@PathVariable("reservation_id") Long id,
+            @AuthenticationPrincipal AccountPrincipal user, Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        model.addAttribute("reservationId", id);
+        return "reservation/detail";
+    }
 }

@@ -75,9 +75,31 @@
 				<button id="membership-history-next" type="button" disabled>다음</button>
 			</nav>
 		</section>
+		<section id="visit-history" hidden>
+			<h2>예약 및 방문 이력</h2>
+			<table>
+				<caption>고객별 예약 및 방문 이력</caption>
+				<thead>
+					<tr>
+						<th scope="col">예약 일시</th>
+						<th scope="col">담당자</th>
+						<th scope="col">시술</th>
+						<th scope="col">상태</th>
+						<th scope="col">실제 방문일</th>
+					</tr>
+				</thead>
+				<tbody id="visit-history-list"></tbody>
+			</table>
+			<p id="visit-history-message" role="status"></p>
+			<nav aria-label="고객 방문 이력 페이지">
+				<button id="visit-history-prev" type="button" disabled>이전</button>
+				<span id="visit-history-page"></span>
+				<button id="visit-history-next" type="button" disabled>다음</button>
+			</nav>
+		</section>
 		<section>
-			<h2>기타 고객 이력</h2>
-			<p>예약 및 방문, 결제 이력은 각 기능 구현 후 연동 예정입니다.</p>
+			<h2>결제 이력</h2>
+			<p>결제 이력은 결제 기능 구현 후 연동 예정입니다.</p>
 		</section>
 	</main>
 </body>
