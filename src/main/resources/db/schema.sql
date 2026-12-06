@@ -114,3 +114,20 @@ CREATE TABLE membership_purchases (
     INDEX idx_membership_purchased (purchased_at),
     INDEX idx_membership_refunded (refunded_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 예약별 예정 및 실제 시술명, 가격, 소요 시간 스냅샷 관리 테이블
+CREATE TABLE reservation_items (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    reservation_id BIGINT NOT NULL,
+    service_id BIGINT NOT NULL,
+    item_type VARCHAR(10) NOT NULL
+        CHECK (item_type IN ('PLANNED', 'ACTUAL')),
+    service_name VARCHAR(100) NOT NULL,
+    price BIGINT NOT NULL CHECK (price >= 0),
+    duration_minutes INT NOT NULL CHECK (duration_minutes > 0),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (service_id) REFERENCES services(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    INDEX idx_reservation_items_type (reservation_id, item_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
