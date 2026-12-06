@@ -83,4 +83,11 @@ public class PageController {
         model.addAttribute("reservationId", id);
         return "reservation/detail";
     }
+    
+    // 결제 관리 화면
+    @GetMapping("/payments")
+    public String payments(@AuthenticationPrincipal AccountPrincipal user, Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        return "payment/list";
+    }
 }

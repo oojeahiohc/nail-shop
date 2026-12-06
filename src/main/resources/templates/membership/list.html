@@ -1,129 +1,149 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="_csrf" th:content="${_csrf.token}">
-    <meta name="_csrf_header" th:content="${_csrf.headerName}">
-    <title>회원권 관리 - Nail Shop</title>
-    <script src="/js/auth.js" defer></script>
-    <script src="/js/membership.js" defer></script>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="_csrf" th:content="${_csrf.token}">
+	<meta name="_csrf_header" th:content="${_csrf.headerName}">
+	<title>회원권 관리 - Nail Shop</title>
+	<script src="/js/auth.js" defer></script>
+	<script src="/js/membership.js" defer></script>
 </head>
+
 <body>
-    <header th:replace="~{fragments/header :: header}"></header>
-    <main>
-        <h1>회원권 관리</h1>
+	<header th:replace="~{fragments/header :: header}"></header>
+	<main>
+		<h1>회원권 관리</h1>
 
-        <section>
-            <h2>고객 선택</h2>
-            <p id="selected-customer" role="status">전체 고객</p>
-            <p><a href="/memberships">전체 고객 보기</a></p>
-            <form id="customer-search-form">
-                <label for="customer-q">이름 또는 전화번호</label>
-                <input id="customer-q" name="q" type="search">
-                <button type="submit">검색</button>
-            </form>
-            <ul id="customer-results"></ul>
-            <p id="customer-message" role="status"></p>
-            <nav aria-label="고객 검색 페이지">
-                <button id="customer-prev" type="button" disabled>이전</button>
-                <span id="customer-page"></span>
-                <button id="customer-next" type="button" disabled>다음</button>
-            </nav>
-        </section>
+		<section>
+			<h2>고객 선택</h2>
+			<p id="selected-customer" role="status">전체 고객</p>
+			<p><a href="/memberships">전체 고객 보기</a></p>
+			<form id="customer-search-form">
+				<label for="customer-q">이름 또는 전화번호</label>
+				<input id="customer-q" name="q" type="search">
+				<button type="submit">검색</button>
+			</form>
+			<ul id="customer-results"></ul>
+			<p id="customer-message" role="status"></p>
+			<nav aria-label="고객 검색 페이지">
+				<button id="customer-prev" type="button" disabled>이전</button>
+				<span id="customer-page"></span>
+				<button id="customer-next" type="button" disabled>다음</button>
+			</nav>
+		</section>
 
-        <section>
-            <h2>구매 및 충전 이력</h2>
-            <table>
-                <caption>회원권 구매 건별 목록</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">고객</th>
-                        <th scope="col">상품</th>
-                        <th scope="col">수납액</th>
-                        <th scope="col">적립액</th>
-                        <th scope="col">사용 가능액</th>
-                        <th scope="col">만료일</th>
-                        <th scope="col">상태</th>
-                        <th scope="col">상세</th>
-                    </tr>
-                </thead>
-                <tbody id="purchase-list"></tbody>
-            </table>
-            <p id="purchase-list-message" role="status"></p>
-            <nav aria-label="회원권 이력 페이지">
-                <button id="purchase-prev" type="button" disabled>이전</button>
-                <span id="purchase-page"></span>
-                <button id="purchase-next" type="button" disabled>다음</button>
-            </nav>
-        </section>
+		<section>
+			<h2>구매 및 충전 이력</h2>
+			<table>
+				<caption>회원권 구매 건별 목록</caption>
+				<thead>
+					<tr>
+						<th scope="col">고객</th>
+						<th scope="col">상품</th>
+						<th scope="col">수납액</th>
+						<th scope="col">적립액</th>
+						<th scope="col">사용 가능액</th>
+						<th scope="col">만료일</th>
+						<th scope="col">상태</th>
+						<th scope="col">상세</th>
+					</tr>
+				</thead>
+				<tbody id="purchase-list"></tbody>
+			</table>
+			<p id="purchase-list-message" role="status"></p>
+			<nav aria-label="회원권 이력 페이지">
+				<button id="purchase-prev" type="button" disabled>이전</button>
+				<span id="purchase-page"></span>
+				<button id="purchase-next" type="button" disabled>다음</button>
+			</nav>
+		</section>
 
-        <section id="purchase-detail" hidden>
-            <h2>선택 구매 건</h2>
-            <dl id="purchase-info"></dl>
-            <p>회원권 차감 이력은 시술 결제 기능 구현 후 연동 예정입니다.</p>
-            <form id="refund-form" hidden>
-                <fieldset>
-                    <legend>회원권 자체 환불</legend>
-                    <p id="refund-limit"></p>
-                    <p>
-                        <label for="refund-amount">실제 환불액</label>
-                        <input id="refund-amount" name="refund_amount"
-                               type="number" min="1" step="1" required>
-                    </p>
-                    <p>
-                        <label for="refund-method">환불 수단</label>
-                        <select id="refund-method" name="refund_method" required>
-                            <option value="">선택</option>
-                            <option value="CASH">현금</option>
-                            <option value="CARD">카드</option>
-                            <option value="TRANSFER">계좌이체</option>
-                        </select>
-                    </p>
-                    <p>
-                        <label for="refund-reason">환불 사유</label>
-                        <textarea id="refund-reason" name="refund_reason"
-                                  maxlength="500" required></textarea>
-                    </p>
-                    <button type="submit">환불 기록 저장</button>
-                </fieldset>
-            </form>
-            <p id="refund-message" role="status"></p>
-        </section>
+		<section id="purchase-detail" hidden>
+			<h2>선택 구매 건</h2>
+			<dl id="purchase-info"></dl>
+			<section>
+				<h3>차감 이력</h3>
+				<table>
+					<caption>회원권 사용 내역</caption>
+					<thead>
+						<tr>
+							<th scope="col">사용 시각</th>
+							<th scope="col">차감액</th>
+							<th scope="col">예약</th>
+						</tr>
+					</thead>
+					<tbody id="usage-list"></tbody>
+				</table>
+				<p id="usage-message" role="status"></p>
+				<nav aria-label="차감 이력 페이지">
+					<button id="usage-prev" type="button" disabled>이전</button>
+					<span id="usage-page"></span>
+					<button id="usage-next" type="button" disabled>다음</button>
+				</nav>
+			</section>
+			<form id="refund-form" hidden>
+				<fieldset>
+					<legend>회원권 자체 환불</legend>
+					<p id="refund-limit"></p>
+					<p>
+						<label for="refund-amount">실제 환불액</label>
+						<input id="refund-amount" name="refund_amount" type="number" min="1" step="1" required>
+					</p>
+					<p>
+						<label for="refund-method">환불 수단</label>
+						<select id="refund-method" name="refund_method" required>
+							<option value="">선택</option>
+							<option value="CASH">현금</option>
+							<option value="CARD">카드</option>
+							<option value="TRANSFER">계좌이체</option>
+						</select>
+					</p>
+					<p>
+						<label for="refund-reason">환불 사유</label>
+						<textarea id="refund-reason" name="refund_reason" maxlength="500" required></textarea>
+					</p>
+					<button type="submit">환불 기록 저장</button>
+				</fieldset>
+			</form>
+			<p id="refund-message" role="status"></p>
+		</section>
 
-        <details id="purchase-entry">
-            <summary>구매 및 충전</summary>
-            <p>먼저 등록된 고객을 검색하여 선택해 주세요.</p>
-            <form id="purchase-form">
-                <fieldset id="purchase-fields" disabled>
-                    <legend>구매 정보</legend>
-                    <p>
-                        <label for="product">회원권 상품</label>
-                        <select id="product" name="product_id" required>
-                            <option value="">선택</option>
-                        </select>
-                    </p>
-                    <p>실제 결제액: <output id="paid-amount">-</output></p>
-                    <p>
-                        <label for="bonus">추가 적립액</label>
-                        <input id="bonus" name="bonus_amount" type="number"
-                               min="0" max="9007199254740991" step="1" required>
-                    </p>
-                    <p>최초 사용 가능액: <output id="initial-amount">-</output></p>
-                    <p>
-                        <label for="payment-method">수납 수단</label>
-                        <select id="payment-method" name="payment_method" required>
-                            <option value="">선택</option>
-                            <option value="CASH">현금</option>
-                            <option value="CARD">카드</option>
-                            <option value="TRANSFER">계좌이체</option>
-                        </select>
-                    </p>
-                    <button type="submit">등록</button>
-                </fieldset>
-                <p id="purchase-message" role="status"></p>
-            </form>
-        </details>
-    </main>
+		<details id="purchase-entry">
+			<summary>구매 및 충전</summary>
+			<p>먼저 등록된 고객을 검색하여 선택해 주세요.</p>
+			<form id="purchase-form">
+				<fieldset id="purchase-fields" disabled>
+					<legend>구매 정보</legend>
+					<p>
+						<label for="product">회원권 상품</label>
+						<select id="product" name="product_id" required>
+							<option value="">선택</option>
+						</select>
+					</p>
+					<p>실제 결제액: <output id="paid-amount">-</output></p>
+					<p>
+						<label for="bonus">추가 적립액</label>
+						<input id="bonus" name="bonus_amount" type="number" min="0" max="9007199254740991" step="1"
+							required>
+					</p>
+					<p>최초 사용 가능액: <output id="initial-amount">-</output></p>
+					<p>
+						<label for="payment-method">수납 수단</label>
+						<select id="payment-method" name="payment_method" required>
+							<option value="">선택</option>
+							<option value="CASH">현금</option>
+							<option value="CARD">카드</option>
+							<option value="TRANSFER">계좌이체</option>
+						</select>
+					</p>
+					<button type="submit">등록</button>
+				</fieldset>
+				<p id="purchase-message" role="status"></p>
+			</form>
+		</details>
+	</main>
 </body>
+
 </html>

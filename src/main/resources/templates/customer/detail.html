@@ -9,6 +9,7 @@
 	<title>고객 상세 - Nail Shop</title>
 	<script src="/js/auth.js" defer></script>
 	<script src="/js/customer.js" defer></script>
+	<script src="/js/payment.js" defer></script>
 </head>
 
 <body>
@@ -97,9 +98,50 @@
 				<button id="visit-history-next" type="button" disabled>다음</button>
 			</nav>
 		</section>
-		<section>
+		<section id="payment-history" hidden>
 			<h2>결제 이력</h2>
-			<p>결제 이력은 결제 기능 구현 후 연동 예정입니다.</p>
+			<table>
+				<caption>시술 결제 기록</caption>
+				<thead>
+					<tr>
+						<th scope="col">결제 시각</th>
+						<th scope="col">고객</th>
+						<th scope="col">회차</th>
+						<th scope="col">최종 금액</th>
+						<th scope="col">상태</th>
+						<th scope="col">취소액</th>
+						<th scope="col">상세</th>
+					</tr>
+				</thead>
+				<tbody id="payment-history-list"></tbody>
+			</table>
+			<p id="payment-history-message" role="status"></p>
+			<nav aria-label="결제 이력 페이지">
+				<button id="payment-history-prev" type="button" disabled>이전</button>
+				<span id="payment-history-page"></span>
+				<button id="payment-history-next" type="button" disabled>다음</button>
+			</nav>
+			<section id="payment-detail" hidden>
+				<h3>선택 결제 상세</h3>
+				<p><a id="payment-reservation-link">예약 상세</a></p>
+				<dl id="payment-info"></dl>
+				<h4>결제 수단별 금액</h4>
+				<ul id="payment-method-list"></ul>
+				<h4>결제 당시 시술</h4>
+				<table>
+					<caption>시술별 할인 및 회원권 배분액</caption>
+					<thead>
+						<tr>
+							<th scope="col">시술명</th>
+							<th scope="col">가격</th>
+							<th scope="col">할인</th>
+							<th scope="col">회원권 배분액</th>
+							<th scope="col">순금액</th>
+						</tr>
+					</thead>
+					<tbody id="payment-item-list"></tbody>
+				</table>
+			</section>
 		</section>
 	</main>
 </body>

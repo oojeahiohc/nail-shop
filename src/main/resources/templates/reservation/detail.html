@@ -9,6 +9,7 @@
 	<title>예약 상세 - Nail Shop</title>
 	<script src="/js/auth.js" defer></script>
 	<script src="/js/reservation.js" defer></script>
+	<script src="/js/payment.js" defer></script>
 </head>
 
 <body>
@@ -144,9 +145,92 @@
 			<p id="photo-message" role="status"></p>
 		</section>
 
-		<section>
-			<h2>결제 입력 및 이력</h2>
-			<p>결제 기능 구현 후 연동 예정입니다.</p>
+		<section id="payment-entry" hidden>
+			<h2>결제 입력</h2>
+			<p>실제 시술 저장 후 확정된 금액으로 수납 내역 등록.</p>
+			<form id="payment-form">
+				<fieldset id="payment-fields" disabled>
+					<legend>시술 결제</legend>
+					<p>시술 합계: <output id="payment-subtotal">0원</output></p>
+					<p>사용 가능 회원권: <output id="payment-balance">0원</output></p>
+					<p>
+						<label for="discount-amount">할인액</label>
+						<input id="discount-amount" name="discount_amount" type="number" min="0" step="1" value="0"
+							required>
+					</p>
+					<p>최종 결제 금액: <output id="payment-total">0원</output></p>
+					<fieldset>
+						<legend>수단별 실제 수납 및 회원권 사용 금액</legend>
+						<p>
+							<label for="pay-cash">현금</label>
+							<input id="pay-cash" name="CASH" type="number" min="0" step="1" value="0" required>
+						</p>
+						<p>
+							<label for="pay-card">카드</label>
+							<input id="pay-card" name="CARD" type="number" min="0" step="1" value="0" required>
+						</p>
+						<p>
+							<label for="pay-transfer">계좌이체</label>
+							<input id="pay-transfer" name="TRANSFER" type="number" min="0" step="1" value="0" required>
+						</p>
+						<p>
+							<label for="pay-membership">회원권</label>
+							<input id="pay-membership" name="MEMBERSHIP" type="number" min="0" step="1" value="0"
+								required>
+						</p>
+					</fieldset>
+					<p>입력 합계: <output id="payment-method-total">0원</output></p>
+					<button id="register-payment" type="submit">결제 등록</button>
+				</fieldset>
+			</form>
+			<p id="payment-message" role="status"></p>
+			<button id="reload-payment" type="button" hidden>최신 정보 다시 조회</button>
+		</section>
+
+		<section id="payment-history" hidden>
+			<h2>결제 이력</h2>
+			<table>
+				<caption>시술 결제 기록</caption>
+				<thead>
+					<tr>
+						<th scope="col">결제 시각</th>
+						<th scope="col">고객</th>
+						<th scope="col">회차</th>
+						<th scope="col">최종 금액</th>
+						<th scope="col">상태</th>
+						<th scope="col">취소액</th>
+						<th scope="col">상세</th>
+					</tr>
+				</thead>
+				<tbody id="payment-history-list"></tbody>
+			</table>
+			<p id="payment-history-message" role="status"></p>
+			<nav aria-label="결제 이력 페이지">
+				<button id="payment-history-prev" type="button" disabled>이전</button>
+				<span id="payment-history-page"></span>
+				<button id="payment-history-next" type="button" disabled>다음</button>
+			</nav>
+			<section id="payment-detail" hidden>
+				<h3>선택 결제 상세</h3>
+				<p><a id="payment-reservation-link">예약 상세</a></p>
+				<dl id="payment-info"></dl>
+				<h4>결제 수단별 금액</h4>
+				<ul id="payment-method-list"></ul>
+				<h4>결제 당시 시술</h4>
+				<table>
+					<caption>시술별 할인 및 회원권 배분액</caption>
+					<thead>
+						<tr>
+							<th scope="col">시술명</th>
+							<th scope="col">가격</th>
+							<th scope="col">할인</th>
+							<th scope="col">회원권 배분액</th>
+							<th scope="col">순금액</th>
+						</tr>
+					</thead>
+					<tbody id="payment-item-list"></tbody>
+				</table>
+			</section>
 		</section>
 	</main>
 </body>
