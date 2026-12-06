@@ -494,11 +494,341 @@
 
             $('#cancel-reservation').addEventListener('click', () => changeStatus('CANCELLED'));
             $('#no-show-reservation').addEventListener('click', () => changeStatus('NO_SHOW'));
+            
+			const actualForm = $('#actual-form');
+            const actualFields = $('#actual-fields');
+            const actualMessage = $('#actual-message');
+            const notesForm = $('#notes-form');
+            const notesMessage = $('#notes-message');
+            const photoForm = $('#photo-form');
+            const photoMessage = $('#photo-message');
+
+            let actualItems = [];
+            let actualEditable = false;
+            let actualReady = false;
+            let actualBusy = false;
+            let photoBusy = false;
+
+            function canEditActual(item) {
+                return (item.status === 'BOOKED' && item.payment_status === 'UNPAID')
+                    || (item.status === 'COMPLETED' && item.payment_status === 'REFUNDED');
+            }
+
+            // 원 단위 금액과 브라우저 안전 정수 범위 검증
+            function subtotalActual() {
+                let total = 0;
+
+                for (const item of actualItems) {
+                    if (!Number.isSafeInteger(item.price) || item.price < 0) return null;
+
+                    total += item.price;
+                    if (!Number.isSafeInteger(total)) return null;
+                }
+
+                return total;
+            }
+
+            function renderActualTotal() {
+                const total = subtotalActual();
+                $('#actual-subtotal').textContent = total === null
+                    ? '금액을 확인해 주세요.' : money(total);
+            }
+
+            function setActualState() {
+                actualFields.disabled = !actualEditable || !actualReady || actualBusy;
+            }
+
+            // 실제 시술 항목별 확정 가격 및 제거 버튼 생성
+            function renderActualRows() {
+                const tbody = $('#actual-list');
+                tbody.replaceChildren();
+
+                for (const [index, item] of actualItems.entries()) {
+                    const row = tbody.insertRow();
+                    row.insertCell().textContent = item.service_name;
+
+                    const input = document.createElement('input');
+                    input.type = 'number';
+                    input.min = '0';
+                    input.step = '1';
+                    input.required = true;
+                    input.value = item.price ?? '';
+                    input.setAttribute('aria-label', item.service_name + ' 금액');
+
+                    input.addEventListener('input', () => {
+                        item.price = input.value === '' ? null : Number(input.value);
+                        renderActualTotal();
+                    });
+
+                    row.insertCell().append(input);
+
+                    const remove = document.createElement('button');
+                    remove.type = 'button';
+                    remove.textContent = '제거';
+                    remove.setAttribute('aria-label', item.service_name + ' 제거');
+                    remove.addEventListener('click', () => {
+                        actualItems.splice(index, 1);
+                        renderActualRows();
+                    });
+                    row.insertCell().append(remove);
+                }
+
+                renderActualTotal();
+                setActualState();
+            }
+
+            // 예정 시술 가격을 실제 시술의 기본값으로 가져오기
+            $('#copy-planned').addEventListener('click', () => {
+                if (!actualEditable || actualBusy) return;
+                if (actualItems.length && !confirm('현재 실제 시술 입력을 예정 시술로 바꾸시겠습니까?')) {
+                    return;
+                }
+
+                actualItems = current.planned_items.map(item => ({
+                    id: null,
+                    service_id: item.service_id,
+                    service_name: item.service_name,
+                    price: item.price
+                }));
+
+                renderActualRows();
+            });
+
+            // 환경 설정의 시술 항목 선택 및 기본 가격 입력
+            $('#add-actual').addEventListener('click', () => {
+                const service = services.find(item =>
+                    String(item.id) === $('#actual-service').value);
+
+                if (!service) {
+                    actualMessage.textContent = '시술 항목을 선택해 주세요.';
+                    return;
+                }
+
+                actualItems.push({
+                    id: null,
+                    service_id: service.id,
+                    service_name: service.name,
+                    price: service.price
+                });
+
+                actualMessage.textContent = '';
+                renderActualRows();
+            });
+
+            // 저장 응답의 실제 시술 ID, 가격 및 합계 반영
+            actualForm.addEventListener('submit', async event => {
+                event.preventDefault();
+
+                if (!actualEditable || actualBusy) return;
+
+                if (!actualItems.length || subtotalActual() === null) {
+                    actualMessage.textContent = '실제 시술과 금액을 확인해 주세요.';
+                    return;
+                }
+
+                const body = {
+                    items: actualItems.map(item => ({
+                        id: item.id,
+                        service_id: item.service_id,
+                        price: item.price
+                    }))
+                };
+
+                actualBusy = true;
+                setActualState();
+                actualMessage.textContent = '';
+
+                try {
+                    const saved = await send(url + '/actual-items', 'PUT', body);
+                    current = saved;
+                    actualItems = saved.actual_items.map(item => ({ ...item }));
+                    actualEditable = canEditActual(saved);
+                    renderActualRows();
+                    actualMessage.textContent = '실제 시술이 저장되었습니다.';
+                } catch (error) {
+                    actualMessage.textContent = error.message;
+                } finally {
+                    actualBusy = false;
+                    setActualState();
+                }
+            });
+
+            // 메모 변경은 실제 시술 입력값에 영향 없이 저장
+            notesForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                const button = notesForm.querySelector('[type="submit"]');
+                button.disabled = true;
+                notesMessage.textContent = '';
+
+                try {
+                    const saved = await send(url + '/notes', 'PATCH', {
+                        notes: notesForm.elements.notes.value.trim() || null
+                    });
+                    notesForm.elements.notes.value = saved.notes ?? '';
+                    notesMessage.textContent = '메모가 저장되었습니다.';
+                } catch (error) {
+                    notesMessage.textContent = error.message;
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            // Multipart 업로드 및 삭제 응답 204 처리
+            async function photoRequest(path, method, body) {
+                const response = await fetch(path, {
+                    method,
+                    headers: { [header]: token },
+                    body
+                });
+
+                if (response.status === 401) {
+                    location.href = '/login';
+                    throw new Error('로그인이 필요합니다.');
+                }
+
+                if (!response.ok) {
+                    const error = await response.json().catch(() => ({}));
+                    throw new Error(error.message || '사진 처리에 실패했습니다.');
+                }
+                return response.status === 204 ? null : response.json();
+            }
+
+            // 서버의 인증 조회 경로를 이미지에 사용
+            function renderPhotos(photos) {
+                const list = $('#photo-list');
+                list.replaceChildren();
+                $('#photo-count').textContent = photos.length;
+
+                for (const [index, photo] of photos.entries()) {
+                    const li = document.createElement('li');
+                    const link = document.createElement('a');
+                    link.href = photo.url;
+                    link.target = '_blank';
+                    link.rel = 'noopener';
+
+                    const image = document.createElement('img');
+                    image.src = photo.url;
+                    image.alt = '시술 사진 ' + (index + 1);
+                    image.width = 160;
+                    image.loading = 'lazy';
+
+                    image.addEventListener('error', () => {
+                        photoMessage.textContent = '일부 사진을 조회할 수 없습니다.';
+                    });
+                    link.append(image);
+                    li.append(link);
+
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = '삭제';
+                    button.setAttribute('aria-label', image.alt + ' 삭제');
+                    button.addEventListener('click', () => deletePhoto(photo));
+                    li.append(button);
+                    list.append(li);
+                }
+            }
+
+            async function refreshPhotos() {
+                const latest = await request(url);
+                renderPhotos(latest.photos);
+            }
+
+            function setPhotoBusy(value) {
+                photoBusy = value;
+                photoForm.querySelector('[type="submit"]').disabled = value;
+                for (const button of $('#photo-list').querySelectorAll('button')) {
+                    button.disabled = value;
+                }
+            }
+
+            // 파일 하나씩 업로드, Multipart 경계는 브라우저에서 설정
+            photoForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (photoBusy) return;
+
+                const file = photoForm.elements.file.files[0];
+                if (!file) return;
+
+                if (file.size > 5 * 1024 * 1024) {
+                    photoMessage.textContent = '사진은 파일당 5MB 이하여야 합니다.';
+                    return;
+                }
+
+                const body = new FormData();
+                body.append('file', file);
+
+                setPhotoBusy(true);
+                photoMessage.textContent = '';
+
+                try {
+                    await photoRequest(url + '/photos', 'POST', body);
+                    photoForm.reset();
+                    await refreshPhotos();
+                    photoMessage.textContent = '사진이 등록되었습니다.';
+                } catch (error) {
+                    photoMessage.textContent = error.message;
+                } finally {
+                    setPhotoBusy(false);
+                }
+            });
+
+            // 삭제 실패 시에도 재조회하여 삭제 요청된 사진 숨김
+            async function deletePhoto(photo) {
+                if (photoBusy || !confirm('사진을 삭제하시겠습니까?')) return;
+
+                setPhotoBusy(true);
+                photoMessage.textContent = '';
+
+                try {
+                    await photoRequest(photo.url, 'DELETE');
+                    await refreshPhotos();
+                    photoMessage.textContent = '사진이 삭제되었습니다.';
+                } catch (error) {
+                    try {
+                        await refreshPhotos();
+                    } catch {
+                        // 최초 삭제 오류 메시지 유지
+                    }
+                    photoMessage.textContent = error.message
+                        + ' 삭제 요청이 기록된 경우 서버가 재처리합니다.';
+                } finally {
+                    setPhotoBusy(false);
+                }
+            }
+
+            // 최초 상세 응답을 실제 시술, 메모, 사진 영역에 표시
+            function initializeTreatment(item) {
+                actualItems = item.actual_items.map(value => ({ ...value }));
+                actualEditable = canEditActual(item);
+                renderActualRows();
+
+                notesForm.elements.notes.value = item.notes ?? '';
+                renderPhotos(item.photos);
+
+                $('#treatment-section').hidden = false;
+                $('#notes-section').hidden = false;
+                $('#photos-section').hidden = false;
+
+                if (!actualEditable) {
+                    actualMessage.textContent = '현재 상태에서는 실제 시술을 수정할 수 없습니다.';
+                }
+            }
 
             async function initialize() {
-                renderDetail(await request(url));
-                if (current.status === 'BOOKED') {
+                const item = await request(url);
+                renderDetail(item);
+                initializeTreatment(item);
+
+                if (item.status === 'BOOKED' || actualEditable) {
                     await loadOptions();
+
+                    for (const service of services) {
+                        $('#actual-service').add(new Option(
+                            service.name + ' / ' + money(service.price), service.id));
+                    }
+
+                    actualReady = true;
+                    setActualState();
                 }
             }
 
