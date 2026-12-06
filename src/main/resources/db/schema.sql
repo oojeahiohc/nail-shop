@@ -131,3 +131,24 @@ CREATE TABLE reservation_items (
         ON UPDATE RESTRICT ON DELETE RESTRICT,
     INDEX idx_reservation_items_type (reservation_id, item_type)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 예약별 시술 사진의 저장 위치 및 삭제 요청 정보 관리 테이블
+CREATE TABLE reservation_photos (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    reservation_id BIGINT NOT NULL,
+    uploaded_by BIGINT NOT NULL,
+    storage_provider VARCHAR(12) NOT NULL
+        CHECK (storage_provider IN ('CLOUDINARY', 'LOCAL')),
+    storage_key VARCHAR(255) NOT NULL,
+    mime_type VARCHAR(20) NOT NULL
+        CHECK (mime_type IN ('image/jpeg', 'image/png')),
+    size_bytes INT NOT NULL CHECK (size_bytes BETWEEN 1 AND 5242880),
+    delete_requested_at DATETIME(6),
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    FOREIGN KEY (reservation_id) REFERENCES reservations(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    FOREIGN KEY (uploaded_by) REFERENCES users(id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    INDEX idx_reservation_photos_active (reservation_id, delete_requested_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+

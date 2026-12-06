@@ -1,8 +1,17 @@
+app:
+  storage:
+    type: ${APP_STORAGE_TYPE:LOCAL}
+  image:
+    root: ${APP_IMAGE_ROOT:}
+    retry-enabled: true
+
 spring:
   application:
     name: nail-shop
+
   profiles:
     default: local
+
   datasource:
     driver-class-name: org.mariadb.jdbc.Driver
     url: ${SPRING_DATASOURCE_URL}
@@ -12,29 +21,38 @@ spring:
       maximum-pool-size: 3
       minimum-idle: 1
       connection-init-sql: "SET time_zone = '+09:00'"
+
   # 스키마 자동 초기화 금지, 관리 계정으로 수동 적용
   sql:
     init:
       mode: never
+
   # JSON 필드 snake_case, 날짜는 ISO 8601 문자열
   jackson:
-    time-zone: Asia/Seoul # 매장 기준 시간대
+    time-zone: Asia/Seoul
     property-naming-strategy: SNAKE_CASE
     datatype:
       datetime:
         write-dates-as-timestamps: false
-    deserialization: # 원 단위 및 분 단위 소수 입력 거부
+    deserialization:
       accept-float-as-int: false
+
+  # 오류 응답의 내부 정보 노출 방지
   web:
-    # 오류 응답의 내부 메시지 및 스택 트레이스 노출 방지
     error:
       include-message: never
       include-stacktrace: never
 
+  # 파일 및 전체 Multipart 요청 용량 제한
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
+
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
-    map-underscore-to-camel-case: true # DB snake_case → Java camelCase
+    map-underscore-to-camel-case: true
 
 server:
   address: 127.0.0.1
