@@ -68,4 +68,20 @@ public interface ReservationMapper {
 
     // 기존 예약 이력을 보존하며 상태만 변경
     int updateStatus(@Param("id") Long id, @Param("status") String status);
+    
+    // 실제 시술의 등록 당시 정보와 확정 가격 저장
+    int insertActual(@Param("reservationId") Long reservationId,
+            @Param("serviceId") Long serviceId, @Param("name") String name,
+            @Param("price") Long price, @Param("duration") Integer duration);
+
+    // 기존 실제 항목의 가격만 변경
+    int updateActualPrice(@Param("reservationId") Long reservationId,
+            @Param("itemId") Long itemId, @Param("price") Long price);
+
+    // 제거한 실제 시술만 삭제
+    int deleteActual(@Param("reservationId") Long reservationId,
+            @Param("itemId") Long itemId);
+
+    // 해당 예약의 시술 및 보상 협의 메모 변경
+    int updateNotes(@Param("id") Long id, @Param("notes") String notes);
 }

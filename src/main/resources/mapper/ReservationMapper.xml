@@ -1,139 +1,151 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper
-    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 
 <mapper namespace="com.nailshop.mapper.ReservationMapper">
 
-    <!-- 고객 및 담당자 정보가 포함된 예약 조회 컬럼 -->
-    <sql id="columns">
-        r.id, r.customer_id, c.name AS customer_name,
-        c.phone AS customer_phone, r.staff_id, u.name AS staff_name,
-        r.visit_type, r.start_at, r.end_at, r.status,
-        r.payment_status, r.completed_at, r.notes
-    </sql>
+	<!-- 고객 및 담당자 정보가 포함된 예약 조회 컬럼 -->
+	<sql id="columns">
+		r.id, r.customer_id, c.name AS customer_name,
+		c.phone AS customer_phone, r.staff_id, u.name AS staff_name,
+		r.visit_type, r.start_at, r.end_at, r.status,
+		r.payment_status, r.completed_at, r.notes
+	</sql>
 
-    <sql id="joins">
-        FROM reservations r
-        JOIN customers c ON c.id = r.customer_id
-        JOIN users u ON u.id = r.staff_id
-    </sql>
+	<sql id="joins">
+		FROM reservations r
+		JOIN customers c ON c.id = r.customer_id
+		JOIN users u ON u.id = r.staff_id
+	</sql>
 
-    <select id="findById" resultType="com.nailshop.domain.Reservation">
-        SELECT <include refid="columns"/>
-        <include refid="joins"/>
-        WHERE r.id = #{id}
-    </select>
+	<select id="findById" resultType="com.nailshop.domain.Reservation"> SELECT <include
+			refid="columns" />
+        <include refid="joins" /> WHERE r.id = #{id} </select>
 
-    <select id="lockReservation" resultType="java.lang.Long">
-        SELECT id FROM reservations WHERE id = #{id} FOR UPDATE
-    </select>
+	<select id="lockReservation" resultType="java.lang.Long">
+		SELECT id FROM reservations WHERE id = #{id} FOR UPDATE
+	</select>
 
-    <!-- 조회 구간과 겹치는 일정, 종료 경계와 시작 경계가 같은 일정은 제외 -->
-    <select id="findCalendar" resultType="com.nailshop.domain.Reservation">
-        SELECT <include refid="columns"/>
-        <include refid="joins"/>
-        WHERE r.start_at &lt; #{end}
-          AND r.end_at > #{start}
-        <if test="staffId != null">
-            AND r.staff_id = #{staffId}
-        </if>
-        ORDER BY r.start_at, r.id
-    </select>
+	<!-- 조회 구간과 겹치는 일정, 종료 경계와 시작 경계가 같은 일정은 제외 -->
+	<select id="findCalendar" resultType="com.nailshop.domain.Reservation">
+		SELECT <include refid="columns" />
+        <include refid="joins" /> WHERE
+		r.start_at &lt; #{end} AND r.end_at > #{start} <if
+			test="staffId != null">
+			AND r.staff_id = #{staffId}
+		</if> ORDER BY
+		r.start_at, r.id </select>
 
-    <!-- 전체 건수와 목록 조회에 동일 검색 조건 적용 -->
-    <sql id="searchCondition">
-        <where>
-            <if test="customerId != null">
-                AND r.customer_id = #{customerId}
-            </if>
-            <if test="q != null and q != ''">
-                AND (
-                    LOCATE(#{q}, c.name) > 0
-                    <if test="phoneQuery != null and phoneQuery != ''">
-                        OR LOCATE(#{phoneQuery}, c.phone) > 0
-                    </if>
-                )
-            </if>
-        </where>
-    </sql>
+	<!-- 전체 건수와 목록 조회에 동일 검색 조건 적용 -->
+	<sql id="searchCondition">
+		<where>
+			<if test="customerId != null">
+				AND r.customer_id = #{customerId}
+			</if>
+			<if test="q != null and q != ''"> AND ( LOCATE(#{q}, c.name) > 0 <if
+					test="phoneQuery != null and phoneQuery != ''">
+					OR LOCATE(#{phoneQuery}, c.phone) > 0
+				</if>
+				) </if>
+		</where>
+	</sql>
 
-    <select id="count" resultType="long">
-        SELECT COUNT(*)
-        <include refid="joins"/>
-        <include refid="searchCondition"/>
-    </select>
+	<select id="count" resultType="long"> SELECT COUNT(*) <include refid="joins" />
+        <include
+			refid="searchCondition" />
+	</select>
 
-    <select id="findPage" resultType="com.nailshop.domain.Reservation">
-        SELECT <include refid="columns"/>
-        <include refid="joins"/>
-        <include refid="searchCondition"/>
-        ORDER BY r.start_at DESC, r.id DESC
-        LIMIT #{limit} OFFSET #{offset}
-    </select>
+	<select id="findPage" resultType="com.nailshop.domain.Reservation"> SELECT <include
+			refid="columns" />
+        <include refid="joins" />
+        <include
+			refid="searchCondition" /> ORDER BY r.start_at DESC, r.id DESC LIMIT
+		#{limit} OFFSET #{offset} </select>
 
-    <select id="findItems" resultType="com.nailshop.domain.ReservationItem">
-        SELECT id, service_id, item_type, service_name, price, duration_minutes
-        FROM reservation_items
-        WHERE reservation_id = #{id}
-          AND item_type = #{type}
-        ORDER BY id
-    </select>
+	<select id="findItems" resultType="com.nailshop.domain.ReservationItem">
+		SELECT id, service_id, item_type, service_name, price, duration_minutes
+		FROM reservation_items
+		WHERE reservation_id = #{id}
+		AND item_type = #{type}
+		ORDER BY id
+	</select>
 
-    <!-- 시간 중첩 검사는 담당자 행 잠금을 획득한 트랜잭션에서 실행 -->
-    <select id="countOverlaps" resultType="long">
-        SELECT COUNT(*)
-        FROM reservations
-        WHERE staff_id = #{staffId}
-          AND status NOT IN ('CANCELLED', 'NO_SHOW')
-          AND start_at &lt; #{end}
-          AND end_at > #{start}
-        <if test="excludeId != null">
-            AND id != #{excludeId}
-        </if>
-    </select>
+	<!-- 시간 중첩 검사는 담당자 행 잠금을 획득한 트랜잭션에서 실행 -->
+	<select id="countOverlaps" resultType="long"> SELECT COUNT(*) FROM
+		reservations WHERE staff_id = #{staffId} AND status NOT IN ('CANCELLED',
+		'NO_SHOW') AND start_at &lt; #{end} AND end_at > #{start} <if
+			test="excludeId != null">
+			AND id != #{excludeId}
+		</if>
+	</select>
 
-    <insert id="insertReservation">
-        INSERT INTO reservations (
-            customer_id, staff_id, created_by, visit_type,
-            start_at, end_at, status, payment_status
-        ) VALUES (
-            #{customerId}, #{staffId}, #{createdBy}, #{visitType},
-            #{startAt}, #{endAt}, 'BOOKED', 'UNPAID'
-        )
-    </insert>
+	<insert id="insertReservation">
+		INSERT INTO reservations (
+		customer_id, staff_id, created_by, visit_type,
+		start_at, end_at, status, payment_status
+		) VALUES (
+		#{customerId}, #{staffId}, #{createdBy}, #{visitType},
+		#{startAt}, #{endAt}, 'BOOKED', 'UNPAID'
+		)
+	</insert>
 
-    <select id="lastInsertId" resultType="long" useCache="false" flushCache="true">
-        SELECT LAST_INSERT_ID()
-    </select>
+	<select id="lastInsertId" resultType="long" useCache="false"
+		flushCache="true">
+		SELECT LAST_INSERT_ID()
+	</select>
 
-    <update id="updateSchedule">
-        UPDATE reservations
-        SET staff_id = #{staffId},
-            visit_type = #{visitType},
-            start_at = #{startAt},
-            end_at = #{endAt}
-        WHERE id = #{id}
-    </update>
+	<update id="updateSchedule">
+		UPDATE reservations
+		SET staff_id = #{staffId},
+		visit_type = #{visitType},
+		start_at = #{startAt},
+		end_at = #{endAt}
+		WHERE id = #{id}
+	</update>
 
-    <insert id="insertPlanned">
-        INSERT INTO reservation_items (
-            reservation_id, service_id, item_type, service_name,
-            price, duration_minutes
-        ) VALUES (
-            #{reservationId}, #{serviceId}, 'PLANNED', #{name},
-            #{price}, #{duration}
-        )
-    </insert>
+	<insert id="insertPlanned">
+		INSERT INTO reservation_items (
+		reservation_id, service_id, item_type, service_name,
+		price, duration_minutes
+		) VALUES (
+		#{reservationId}, #{serviceId}, 'PLANNED', #{name},
+		#{price}, #{duration}
+		)
+	</insert>
 
-    <delete id="deletePlanned">
-        DELETE FROM reservation_items
-        WHERE reservation_id = #{reservationId}
-          AND id = #{itemId}
-          AND item_type = 'PLANNED'
-    </delete>
+	<delete id="deletePlanned">
+		DELETE FROM reservation_items
+		WHERE reservation_id = #{reservationId}
+		AND id = #{itemId}
+		AND item_type = 'PLANNED'
+	</delete>
 
-    <update id="updateStatus">
-        UPDATE reservations SET status = #{status} WHERE id = #{id}
-    </update>
+	<update id="updateStatus">
+		UPDATE reservations SET status = #{status} WHERE id = #{id}
+	</update>
+
+	<insert id="insertActual">
+		INSERT INTO reservation_items (
+		reservation_id, service_id, item_type, service_name,
+		price, duration_minutes
+		) VALUES (
+		#{reservationId}, #{serviceId}, 'ACTUAL', #{name},
+		#{price}, #{duration}
+		)
+	</insert>
+
+	<update id="updateActualPrice">
+		UPDATE reservation_items SET price = #{price}
+		WHERE reservation_id = #{reservationId}
+		AND id = #{itemId} AND item_type = 'ACTUAL'
+	</update>
+
+	<delete id="deleteActual">
+		DELETE FROM reservation_items
+		WHERE reservation_id = #{reservationId}
+		AND id = #{itemId} AND item_type = 'ACTUAL'
+	</delete>
+
+	<update id="updateNotes">
+		UPDATE reservations SET notes = #{notes} WHERE id = #{id}
+	</update>
 </mapper>
