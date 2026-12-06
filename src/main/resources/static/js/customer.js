@@ -71,7 +71,7 @@
         const createMessage = document.querySelector('#create-message');
         const saveButton = form.querySelector('[type="submit"]');
 
-        // URL 검색 조건과 페이지 유지 (새로고침 및 뒤로 가기 지원)
+        // URL 검색 조건과 페이지 유지
         const params = new URLSearchParams(location.search);
         const q = params.get('q') ?? '';
         const page = params.get('page') ?? '1';
@@ -95,15 +95,17 @@
             for (const customer of data.items) {
                 const row = tbody.insertRow();
 
-                // 고객명 링크로 상세 화면 이동 (입력값은 텍스트로 표시)
+                // 고객명 링크로 상세 화면 이동
                 const link = document.createElement('a');
                 link.href = '/customers/' + customer.id;
                 link.textContent = customer.name;
                 row.insertCell().append(link);
 
                 for (const value of [
-                    customer.phone, membershipText(customer),
-                    balanceText(customer), visitText(customer)
+                    customer.phone,
+                    membershipText(customer),
+                    balanceText(customer),
+                    visitText(customer)
                 ]) {
                     row.insertCell().textContent = value;
                 }
@@ -124,8 +126,10 @@
             // 범위 초과 페이지에서도 마지막 유효 페이지로 이동 가능
             previous.disabled = data.total_pages === 0 || data.page <= 1;
             next.disabled = data.page >= data.total_pages;
+
             previous.onclick = () => goToPage(
                 Math.min(data.page - 1, data.total_pages));
+
             next.onclick = () => goToPage(data.page + 1);
         }
 
@@ -170,7 +174,7 @@
         const summary = document.querySelector('#customer-summary');
         const saveButton = form.querySelector('[type="submit"]');
 
-        // 실제 서버 응답을 입력 폼과 고객 요약 정보에 표시
+        // 서버 응답을 입력 폼과 고객 요약 정보에 표시
         function render(customer) {
             fields.name.value = customer.name;
             fields.phone.value = customer.phone;
@@ -178,8 +182,10 @@
 
             document.querySelector('#has-membership').textContent =
                 membershipText(customer);
+
             document.querySelector('#available-balance').textContent =
                 balanceText(customer);
+
             document.querySelector('#last-visit').textContent =
                 visitText(customer);
 
@@ -231,7 +237,6 @@
         async function loadHistory(page) {
             historyMessage.textContent = '조회 중입니다.';
 
-            // 현재 고객 ID 및 조회 페이지를 검색 조건으로 전달
             const query = new URLSearchParams({
                 customer_id: detailPage.dataset.customerId,
                 page: String(page)
@@ -261,11 +266,11 @@
 
             // 전체 조회 건수 및 현재 페이지 표시
             historyMessage.textContent = data.total_count === 0
-                    ? '회원권 이력이 없습니다.'
-                    : '전체 ' + data.total_count + '건';
+                ? '회원권 이력이 없습니다.'
+                : '전체 ' + data.total_count + '건';
 
             pageInfo.textContent = data.total_pages === 0
-                    ? '0건' : data.page + ' / ' + data.total_pages;
+                ? '0건' : data.page + ' / ' + data.total_pages;
 
             // 이전 및 다음 페이지 버튼 활성화 조건 설정
             previous.disabled = data.page <= 1;
@@ -282,10 +287,94 @@
             });
         }
 
-        // 고객 상세 조회 성공 후 회원권 이력 영역 활성화
+        // 예약 및 방문 이력 영역의 화면 요소 조회
+        const visitHistory = document.querySelector('#visit-history');
+        const visitList = document.querySelector('#visit-history-list');
+        const visitMessage = document.querySelector('#visit-history-message');
+        const visitPrev = document.querySelector('#visit-history-prev');
+        const visitNext = document.querySelector('#visit-history-next');
+        const visitPage = document.querySelector('#visit-history-page');
+
+        // 예약 상태 코드의 한글 표시명
+        const visitStatuses = {
+            BOOKED: '예약',
+            COMPLETED: '완료',
+            CANCELLED: '취소',
+            NO_SHOW: '노쇼',
+            REFUNDED: '환불'
+        };
+
+        // 현재 고객의 예약 및 방문 이력 페이지 조회
+        async function loadVisits(page) {
+            const query = new URLSearchParams({
+                customer_id: detailPage.dataset.customerId,
+                page: String(page)
+            });
+
+            const data = await request('/api/reservations?' + query);
+
+            // 기존 예약 및 방문 이력 제거
+            visitList.replaceChildren();
+
+            for (const item of data.items) {
+                const row = visitList.insertRow();
+
+                // 예약 일시 링크로 예약 상세 화면 이동
+                const link = document.createElement('a');
+                link.href = '/reservations/' + item.id;
+                link.textContent = item.start_at.replace('T', ' ').slice(0, 16);
+                row.insertCell().append(link);
+
+                // 완료된 예약의 결제가 환불된 경우 환불 상태로 표시
+                const code = item.status === 'COMPLETED'
+                    && item.payment_status === 'REFUNDED'
+                    ? 'REFUNDED' : item.status;
+
+                // 담당자, 시술명, 상태 및 실제 방문일 표시
+                for (const value of [
+                    item.staff_name,
+                    item.service_names.join(', '),
+                    visitStatuses[code],
+                    item.completed_at?.slice(0, 10) || '-'
+                ]) {
+                    row.insertCell().textContent = value;
+                }
+            }
+
+            // 조회 건수 및 페이지 범위 확인
+            visitMessage.textContent = data.total_count === 0
+                ? '예약 이력이 없습니다.'
+                : data.page > data.total_pages
+                    ? '페이지 범위를 벗어났습니다.'
+                    : '전체 ' + data.total_count + '건';
+
+            visitPage.textContent = data.total_pages === 0
+                ? '0건' : data.page + ' / ' + data.total_pages;
+
+            // 이전 및 다음 페이지 버튼 활성화 조건 설정
+            visitPrev.disabled = data.total_pages === 0 || data.page <= 1;
+            visitNext.disabled = data.page >= data.total_pages;
+
+            visitPrev.onclick = () => refreshVisits(
+                Math.min(data.page - 1, data.total_pages));
+
+            visitNext.onclick = () => refreshVisits(data.page + 1);
+        }
+
+        // 예약 및 방문 이력 재조회 및 오류 처리
+        function refreshVisits(page) {
+            loadVisits(page).catch(error => {
+                visitMessage.textContent = error.message;
+            });
+        }
+
+        // 고객 상세 조회 성공 후 회원권 및 방문 이력 조회
         loadCustomer().then(() => {
             history.hidden = false;
             refreshHistory(1);
+
+            visitHistory.hidden = false;
+            refreshVisits(1);
         }).catch(error => {
             message.textContent = error.message;
         });

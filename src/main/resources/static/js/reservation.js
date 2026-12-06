@@ -1,0 +1,508 @@
+{
+    const $ = selector => document.querySelector(selector);
+    const endpoint = '/api/reservations';
+    const header = $('meta[name="_csrf_header"]').content;
+    const token = $('meta[name="_csrf"]').content;
+    const labels = {
+        BOOKED: '예약', COMPLETED: '완료', CANCELLED: '취소',
+        NO_SHOW: '노쇼', REFUNDED: '환불', UNPAID: '미결제', PAID: '결제 완료'
+    };
+
+    // 공통 API 요청 및 오류 처리
+    async function request(url, options = {}) {
+        const response = await fetch(url, options);
+        if (response.status === 401) {
+            location.href = '/login';
+            throw new Error('로그인이 필요합니다.');
+        }
+        if (!response.ok) {
+            const error = await response.json();
+            const details = error.field_errors?.map(field => field.message).join(' ');
+            throw new Error(details || error.message || '요청 처리에 실패했습니다.');
+        }
+        return response.json();
+    }
+
+    function send(url, method, body) {
+        return request(url, {
+            method,
+            headers: { 'Content-Type': 'application/json', [header]: token },
+            body: JSON.stringify(body)
+        });
+    }
+
+    // 매장 기준 날짜 및 날짜 이동 (브라우저 시간대에 의존하지 않음)
+    function shopDateTime() {
+        const parts = new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit',
+            day: '2-digit', hour: '2-digit', minute: '2-digit',
+            hourCycle: 'h23'
+        }).format(new Date());
+        return parts.replace(' ', 'T');
+    }
+
+    function shiftDate(value, days) {
+        const date = new Date(value + 'T00:00:00Z');
+        date.setUTCDate(date.getUTCDate() + days);
+        return date.toISOString().slice(0, 10);
+    }
+
+    function time(value) {
+        return value ? value.replace('T', ' ').slice(0, 16) : '-';
+    }
+
+    function money(value) {
+        return value.toLocaleString('ko-KR') + '원';
+    }
+
+    function status(item) {
+        return labels[item.status === 'COMPLETED' && item.payment_status === 'REFUNDED'
+            ? 'REFUNDED' : item.status];
+    }
+
+    function customerText(item) {
+        return item.name + ' / ' + item.phone
+            + ' / 회원권 ' + (item.has_membership ? '보유' : '미보유')
+            + ' / 사용 가능 ' + money(item.available_balance)
+            + ' / 최근 방문 ' + (item.last_visit_at?.slice(0, 10) || '-');
+    }
+
+    // 예약 목록 행 생성, 고객 입력값은 textContent로 표시
+    function renderRows(tbody, items) {
+        tbody.replaceChildren();
+        for (const item of items) {
+            const row = tbody.insertRow();
+            const link = document.createElement('a');
+            link.href = '/reservations/' + item.id;
+            link.textContent = time(item.start_at) + ' ~ ' + time(item.end_at);
+            row.insertCell().append(link);
+
+            for (const value of [
+                item.customer_name + ' / ' + item.customer_phone,
+                item.staff_name, item.service_names.join(', '),
+                status(item), time(item.completed_at)
+            ]) {
+                row.insertCell().textContent = value;
+            }
+        }
+    }
+
+    // 목록 조회 결과와 페이지 이동 버튼 갱신
+    function pagination(prefix, data, load) {
+        const previous = $('#' + prefix + '-prev');
+        const next = $('#' + prefix + '-next');
+        $('#' + prefix + '-page').textContent = data.total_pages === 0
+            ? '0건' : data.page + ' / ' + data.total_pages;
+        previous.disabled = data.total_pages === 0 || data.page <= 1;
+        next.disabled = data.page >= data.total_pages;
+        previous.onclick = () => load(Math.min(data.page - 1, data.total_pages));
+        next.onclick = () => load(data.page + 1);
+    }
+
+    function pageMessage(data) {
+        if (data.total_count === 0) return '검색 결과가 없습니다.';
+        if (data.page > data.total_pages) return '페이지 범위를 벗어났습니다.';
+        return '전체 ' + data.total_count + '건';
+    }
+
+    async function loadStaff(select) {
+        const staff = await request('/api/users/assignees');
+        for (const item of staff) {
+            select.add(new Option(item.name, item.id));
+        }
+    }
+
+    // 예약 관리 화면
+    if ($('#reservation-list-page')) {
+        const calendar = $('#calendar-form');
+        const message = $('#calendar-message');
+        const search = $('#reservation-search');
+        const historyMessage = $('#reservation-history-message');
+        let keyword = '';
+
+        calendar.elements.date.value = shopDateTime().slice(0, 10);
+
+        async function loadCalendar() {
+            const date = calendar.elements.date.value;
+            if (!date) return;
+
+            const query = new URLSearchParams({
+                start: date + 'T00:00:00',
+                end: shiftDate(date, 1) + 'T00:00:00'
+            });
+
+            const staffId = calendar.elements.staff_id.value;
+            if (staffId) query.set('staff_id', staffId);
+
+            const items = await request(endpoint + '/calendar?' + query);
+            renderRows($('#calendar-list'), items);
+            message.textContent = items.length ? '' : '해당 날짜에 예약이 없습니다.';
+        }
+
+        function refreshCalendar() {
+            loadCalendar().catch(error => message.textContent = error.message);
+        }
+
+        calendar.addEventListener('submit', event => {
+            event.preventDefault();
+            refreshCalendar();
+        });
+
+        for (const [selector, days] of [['#day-prev', -1], ['#day-next', 1]]) {
+            $(selector).addEventListener('click', () => {
+                if (!calendar.elements.date.value) return;
+                calendar.elements.date.value = shiftDate(calendar.elements.date.value, days);
+                refreshCalendar();
+            });
+        }
+
+        async function loadHistory(page) {
+            const query = new URLSearchParams({ q: keyword, page: String(page) });
+            const data = await request(endpoint + '?' + query);
+            renderRows($('#reservation-history-list'), data.items);
+            historyMessage.textContent = pageMessage(data);
+            pagination('reservation-history', data, refreshHistory);
+        }
+
+        function refreshHistory(page) {
+            loadHistory(page).catch(error => historyMessage.textContent = error.message);
+        }
+
+        search.addEventListener('submit', event => {
+            event.preventDefault();
+            keyword = search.elements.q.value.trim();
+            refreshHistory(1);
+        });
+
+        loadStaff($('#calendar-staff')).catch(error => message.textContent = error.message);
+        refreshCalendar();
+        refreshHistory(1);
+    }
+
+    // 예약 등록 및 상세 화면 공통 예정 시술 편집
+    const form = $('#reservation-form');
+    if (form) {
+        const fields = form.elements;
+        const fieldset = $('#reservation-fields');
+        const serviceSelect = $('#service-select');
+        const message = $('#reservation-message');
+        const detailPage = $('#reservation-detail-page');
+        let services = [];
+        let items = [];
+        let customerId = null;
+        let current = null;
+        let ready = false;
+        let busy = false;
+
+        // 기존 항목은 스냅샷 유지, 신규 항목만 최신 시술 정보 사용
+        function renderItems() {
+            const tbody = $('#planned-edit-list');
+            tbody.replaceChildren();
+
+            for (const [index, item] of items.entries()) {
+                const row = tbody.insertRow();
+                for (const value of [item.service_name, money(item.price),
+                item.duration_minutes + '분']) {
+                    row.insertCell().textContent = value;
+                }
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = '제거';
+                button.setAttribute('aria-label', item.service_name + ' 제거');
+                button.addEventListener('click', () => {
+                    items.splice(index, 1);
+                    renderItems();
+                });
+                row.insertCell().append(button);
+            }
+
+            // 시간대 없는 입력값을 UTC 달력 값으로 계산 (매장 시각 그대로 표시)
+            const minutes = items.reduce((sum, item) => sum + item.duration_minutes, 0);
+            const start = fields.start_at.value;
+            const end = new Date(start + 'Z');
+            end.setUTCMinutes(end.getUTCMinutes() + minutes);
+            $('#expected-end').textContent = start && minutes > 0
+                && Number.isFinite(end.getTime())
+                ? end.toISOString().slice(0, 16).replace('T', ' ') : '-';
+        }
+
+        fields.start_at.addEventListener('input', renderItems);
+
+        $('#add-service').addEventListener('click', () => {
+            const item = services.find(value => String(value.id) === serviceSelect.value);
+            if (!item) {
+                message.textContent = '시술 항목을 선택해 주세요.';
+                return;
+            }
+
+            items.push({
+                id: null, service_id: item.id, service_name: item.name,
+                price: item.price, duration_minutes: item.duration_minutes
+            });
+            message.textContent = '';
+            renderItems();
+        });
+
+        async function loadOptions() {
+            await loadStaff($('#staff-id'));
+            services = await request('/api/services');
+
+            for (const item of services) {
+                serviceSelect.add(new Option(item.name + ' / ' + money(item.price)
+                    + ' / ' + item.duration_minutes + '분', item.id));
+            }
+            ready = true;
+        }
+
+        // 신규 예약: 고객 검색, 신규 고객 등록 및 선택
+        if (!detailPage) {
+            const search = $('#customer-search-form');
+            const searchMessage = $('#customer-search-message');
+            const createForm = $('#customer-create-form');
+            const createMessage = $('#customer-create-message');
+            let keyword = '';
+
+            fields.start_at.value = shopDateTime();
+
+            async function chooseCustomer(id) {
+                const customer = await request('/api/customers/' + id);
+                customerId = customer.id;
+                $('#selected-customer').textContent = customerText(customer);
+                fieldset.disabled = !ready || busy;
+            }
+
+            async function searchCustomers(page) {
+                const query = new URLSearchParams({ q: keyword, page: String(page) });
+                const data = await request('/api/customers?' + query);
+                const list = $('#customer-results');
+                list.replaceChildren();
+
+                for (const customer of data.items) {
+                    const li = document.createElement('li');
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = customer.name + ' / ' + customer.phone;
+                    button.addEventListener('click', () => {
+                        chooseCustomer(customer.id).catch(error => {
+                            searchMessage.textContent = error.message;
+                        });
+                    });
+                    li.append(button);
+                    list.append(li);
+                }
+
+                searchMessage.textContent = pageMessage(data);
+                pagination('customer-search', data, refreshCustomers);
+            }
+
+            function refreshCustomers(page) {
+                searchCustomers(page).catch(error => searchMessage.textContent = error.message);
+            }
+
+            search.addEventListener('submit', event => {
+                event.preventDefault();
+                keyword = search.elements.q.value.trim();
+                refreshCustomers(1);
+            });
+
+            createForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                const button = createForm.querySelector('[type="submit"]');
+                const values = createForm.elements;
+                button.disabled = true;
+                createMessage.textContent = '';
+
+                try {
+                    // 기존 고객 등록 API로 등록 후 반환된 고객 ID 선택
+                    const customer = await send('/api/customers', 'POST', {
+                        name: values.name.value.trim(),
+                        phone: values.phone.value.trim(),
+                        notes: values.notes.value.trim() || null
+                    });
+                    customerId = customer.id;
+                    $('#selected-customer').textContent = customerText(customer);
+                    fieldset.disabled = !ready || busy;
+                    createForm.reset();
+                    $('#new-customer').open = false;
+                } catch (error) {
+                    createMessage.textContent = error.message;
+                } finally {
+                    button.disabled = false;
+                }
+            });
+
+            // 예약 등록
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (busy || !customerId || !ready) return;
+                if (!items.length) {
+                    message.textContent = '예정 시술을 선택해 주세요.';
+                    return;
+                }
+
+                const body = {
+                    customer_id: customerId,
+                    staff_id: Number(fields.staff_id.value),
+                    visit_type: fields.visit_type.value,
+                    start_at: fields.start_at.value,
+                    service_ids: items.map(item => item.service_id)
+                };
+
+                busy = true;
+                fieldset.disabled = true;
+                message.textContent = '';
+
+                try {
+                    const result = await send(endpoint, 'POST', body);
+                    location.href = '/reservations/' + result.id;
+                } catch (error) {
+                    message.textContent = error.message;
+                } finally {
+                    busy = false;
+                    fieldset.disabled = !customerId || !ready;
+                }
+            });
+
+            loadOptions().then(() => {
+                fieldset.disabled = !customerId;
+            }).catch(error => message.textContent = error.message);
+        }
+
+        // 예약 상세: 조회, 일정 변경, 취소 및 노쇼
+        if (detailPage) {
+            const url = endpoint + '/' + detailPage.dataset.reservationId;
+            const actions = $('#reservation-actions');
+            const actionButtons = actions.querySelectorAll('button');
+
+            function renderDetail(item) {
+                current = item;
+                $('#reservation-customer').textContent = customerText(item.customer);
+                const link = $('#reservation-customer-link');
+                link.href = '/customers/' + item.customer_id;
+                link.hidden = false;
+
+                const summary = $('#reservation-summary');
+                summary.replaceChildren();
+
+                for (const [label, value] of [
+                    ['예약 상태', status(item)],
+                    ['결제 상태', labels[item.payment_status]],
+                    ['방문 유형', item.visit_type === 'ADVANCE' ? '사전 예약' : '현장 방문'],
+                    ['담당자', item.staff_name],
+                    ['시작 시각', time(item.start_at)],
+                    ['종료 시각', time(item.end_at)],
+                    ['실제 방문일', time(item.completed_at)]
+                ]) {
+                    const dt = document.createElement('dt');
+                    const dd = document.createElement('dd');
+                    dt.textContent = label;
+                    dd.textContent = value;
+                    summary.append(dt, dd);
+                }
+
+                const tbody = $('#planned-list');
+                tbody.replaceChildren();
+
+                for (const planned of item.planned_items) {
+                    const row = tbody.insertRow();
+                    for (const value of [planned.service_name, money(planned.price),
+                    planned.duration_minutes + '분']) {
+                        row.insertCell().textContent = value;
+                    }
+                }
+
+                actions.hidden = item.status !== 'BOOKED';
+                form.hidden = true;
+                fieldset.disabled = true;
+                $('#reservation-info').hidden = false;
+            }
+
+            function setBusy(value) {
+                busy = value;
+                for (const button of actionButtons) button.disabled = value;
+                fieldset.disabled = value || !ready || form.hidden;
+            }
+
+            // 조회 시 기존 예정 시술 ID, 가격, 소요 시간 그대로 유지
+            $('#edit-reservation').addEventListener('click', () => {
+                if (!current || !ready || busy || current.status !== 'BOOKED') return;
+                items = current.planned_items.map(item => ({ ...item }));
+                fields.staff_id.value = String(current.staff_id);
+                fields.visit_type.value = current.visit_type;
+                fields.start_at.value = current.start_at;
+                form.hidden = false;
+                fieldset.disabled = false;
+                renderItems();
+                fields.start_at.focus();
+            });
+
+            $('#close-edit').addEventListener('click', () => {
+                form.hidden = true;
+                fieldset.disabled = true;
+                $('#edit-reservation').focus();
+            });
+
+            // 변경 요청 시 유지 항목 ID와 신규 항목의 service_id 전달
+            form.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (busy || !current) return;
+                if (!items.length) {
+                    message.textContent = '예정 시술을 선택해 주세요.';
+                    return;
+                }
+
+                const body = {
+                    staff_id: Number(fields.staff_id.value),
+                    visit_type: fields.visit_type.value,
+                    start_at: fields.start_at.value,
+                    planned_items: items.map(item => ({
+                        id: item.id, service_id: item.service_id
+                    }))
+                };
+
+                setBusy(true);
+                message.textContent = '';
+
+                try {
+                    renderDetail(await send(url, 'PUT', body));
+                    message.textContent = '변경되었습니다.';
+                } catch (error) {
+                    message.textContent = error.message;
+                } finally {
+                    setBusy(false);
+                }
+            });
+
+            async function changeStatus(value) {
+                if (busy || !current) return;
+                if (!confirm(value === 'CANCELLED' ? '예약을 취소하시겠습니까?'
+                    : '노쇼로 처리하시겠습니까?')) return;
+
+                setBusy(true);
+                message.textContent = '';
+
+                try {
+                    await send(url + '/status', 'PATCH', { status: value });
+                    // 상태 변경 성공 후 최신 화면 재조회
+                    location.reload();
+                } catch (error) {
+                    message.textContent = error.message;
+                    setBusy(false);
+                }
+            }
+
+            $('#cancel-reservation').addEventListener('click', () => changeStatus('CANCELLED'));
+            $('#no-show-reservation').addEventListener('click', () => changeStatus('NO_SHOW'));
+
+            async function initialize() {
+                renderDetail(await request(url));
+                if (current.status === 'BOOKED') {
+                    await loadOptions();
+                }
+            }
+
+            initialize().catch(error => message.textContent = error.message);
+        }
+    }
+}
