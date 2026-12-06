@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.nailshop.dto.membership.MembershipUsage;
 
 @RestController
 @RequestMapping("/api/memberships")
@@ -51,5 +52,11 @@ public class MembershipController {
             @Valid @RequestBody MembershipRefundRequest request,
             @AuthenticationPrincipal AccountPrincipal user) {
         return membershipService.refund(id, request, user.getId());
+    }
+    
+    @GetMapping("/{purchase_id}/usages")
+    public Page<MembershipUsage> usages(@PathVariable("purchase_id") Long id,
+            @RequestParam(name = "page", defaultValue = "1") int page) {
+        return membershipService.getUsages(id, page);
     }
 }
