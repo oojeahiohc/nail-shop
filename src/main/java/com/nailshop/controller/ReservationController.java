@@ -23,6 +23,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.nailshop.dto.reservation.ActualItemsRequest;
+import com.nailshop.dto.reservation.NotesRequest;
 
 @RestController
 @RequestMapping("/api/reservations")
@@ -81,5 +83,19 @@ public class ReservationController {
     public ReservationSummary status(@PathVariable("reservation_id") Long id,
             @Valid @RequestBody ReservationStatusRequest request) {
         return reservationService.changeStatus(id, request.status());
+    }
+    
+    // 실제 시술 항목 및 금액 저장
+    @PutMapping("/{reservation_id}/actual-items")
+    public ReservationDetail actualItems(@PathVariable("reservation_id") Long id,
+            @Valid @RequestBody ActualItemsRequest request) {
+        return reservationService.saveActual(id, request);
+    }
+
+    // 예약별 시술 및 보상 협의 메모 저장
+    @PatchMapping("/{reservation_id}/notes")
+    public ReservationDetail notes(@PathVariable("reservation_id") Long id,
+            @RequestBody NotesRequest request) {
+        return reservationService.saveNotes(id, request.notes());
     }
 }
