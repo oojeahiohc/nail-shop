@@ -1,3 +1,4 @@
+-- 사용자 계정 및 권한 관리 테이블
 CREATE TABLE users (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     username VARCHAR(50) NOT NULL UNIQUE,
@@ -9,6 +10,7 @@ CREATE TABLE users (
         ON UPDATE CURRENT_TIMESTAMP(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 시술 항목별 이름, 가격 및 소요 시간 관리 테이블
 CREATE TABLE services (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
@@ -19,6 +21,7 @@ CREATE TABLE services (
         ON UPDATE CURRENT_TIMESTAMP(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 회원권 상품별 판매 가격 및 기본 추가 적립액 관리 테이블
 CREATE TABLE membership_products (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
@@ -29,6 +32,7 @@ CREATE TABLE membership_products (
         ON UPDATE CURRENT_TIMESTAMP(6)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 고객 이름, 전화번호 및 공통 특이사항 관리 테이블
 CREATE TABLE customers (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(50) NOT NULL,
@@ -40,7 +44,7 @@ CREATE TABLE customers (
     INDEX idx_customers_name (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 고객 최근 방문일 조회에 필요한 예약 테이블 선행 생성
+-- 고객 예약 일정, 담당자, 방문 유형 및 예약·결제 상태 관리 테이블
 CREATE TABLE reservations (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     customer_id BIGINT NOT NULL,
@@ -71,7 +75,7 @@ CREATE TABLE reservations (
     INDEX idx_reservations_customer_completed (customer_id, completed_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
--- 회원권 보유 여부 및 사용 가능 잔액 조회에 필요한 구매 테이블 선행 생성
+-- 회원권 구매 및 충전 건별 수납액, 적립액, 잔액, 유효기간 및 환불 정보 관리 테이블
 CREATE TABLE membership_purchases (
     id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
     customer_id BIGINT NOT NULL,
