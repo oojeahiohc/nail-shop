@@ -43,4 +43,7 @@ public interface UserMapper {
             @Param("name") String name,
             @Param("role") String role,
             @Param("passwordHash") String passwordHash);
+    
+    // 동일 담당자의 동시 예약 등록을 방지하기 위한 행 잠금
+    Long lockStaff(@Param("id") Long id);
 }
