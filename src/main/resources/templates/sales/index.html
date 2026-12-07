@@ -8,6 +8,7 @@
 	<meta name="_csrf_header" th:content="${_csrf.headerName}">
 	<title>매출 관리 - Nail Shop</title>
 	<script src="/js/auth.js" defer></script>
+	<script src="/vendor/chartjs/chart.umd.min.js" defer></script>
 	<script src="/js/sales.js" defer></script>
 </head>
 
@@ -33,6 +34,7 @@
 		<p id="sales-message" role="status"></p>
 
 		<div id="sales-report" hidden>
+			<p id="sales-chart-message" role="status"></p>
 			<section>
 				<h2>기간 합계</h2>
 				<dl>
@@ -53,6 +55,11 @@
 
 			<section>
 				<h2>기간별 추이</h2>
+				<div>
+					<canvas id="sales-trend-chart" role="img" aria-label="기간별 실제 수납 매출 및 시술 실적. 아래 표에서 수치 확인 가능">
+						아래 기간별 추이 표 참조
+					</canvas>
+				</div>
 				<table>
 					<caption>발생일 기준 매출 및 시술 실적</caption>
 					<thead>
@@ -73,6 +80,11 @@
 
 			<section>
 				<h2>시술별 실적</h2>
+				<div>
+					<canvas id="sales-service-chart" role="img" aria-label="시술별 실적. 아래 표에서 수치 확인 가능">
+						아래 시술별 실적 표 참조
+					</canvas>
+				</div>
 				<table>
 					<caption>할인 및 결제 취소를 반영한 시술별 실적</caption>
 					<thead>
@@ -88,6 +100,11 @@
 
 			<section>
 				<h2>결제 수단별 집계</h2>
+				<div>
+					<canvas id="sales-method-chart" role="img" aria-label="결제 수단별 실제 수납 매출 및 시술 실적. 아래 표에서 수치 확인 가능">
+						아래 결제 수단별 집계 표 참조
+					</canvas>
+				</div>
 				<table>
 					<caption>결제 수단별 실제 수납 매출 및 시술 실적</caption>
 					<thead>
