@@ -19,8 +19,8 @@
             CASH: '현금', CARD: '카드', TRANSFER: '계좌이체', MEMBERSHIP: '회원권'
         };
 
-        async function request(url) {
-            const response = await fetch(url);
+        async function request(url, options = {}) {
+            const response = await fetch(url, options);
 
             if (response.status === 401) {
                 location.href = '/login';
@@ -28,7 +28,8 @@
             }
             if (!response.ok) {
                 const error = await response.json().catch(() => ({}));
-                throw new Error(error.message || '조회에 실패했습니다.');
+                const details = error.field_errors?.map(field => field.message).join(' ');
+                throw new Error(details || error.message || '요청 처리에 실패했습니다.');
             }
             return response.json();
         }
@@ -51,8 +52,169 @@
                     : '전체 ' + data.total_count + '건';
         }
 
+        const cancelSection = $('#payment-cancel-section');
+        const cancelForm = $('#payment-cancel-form');
+        let cancelCandidate = null;
+        let cancelSequence = 0;
+        let cancelBusy = false;
+        let cancelNeedsReload = false;
+
+        // 새 결제 선택 시 이전 취소 가능 여부 조회 무효화
+        function resetCancellation() {
+            cancelSequence++;
+            cancelCandidate = null;
+
+            if (!cancelSection) return;
+
+            cancelSection.hidden = true;
+            cancelForm.hidden = true;
+            $('#payment-repay-link').hidden = true;
+        }
+
+        // 선택 결제가 해당 예약의 최신 결제인지 서버에서 확인
+        async function prepareCancellation(item) {
+            resetCancellation();
+            if (!cancelSection) return;
+
+            const sequence = cancelSequence;
+            const message = $('#payment-cancel-message');
+            const reloadButton = $('#payment-cancel-reload');
+
+            cancelSection.hidden = false;
+            cancelForm.reset();
+            $('#payment-cancel-amount').textContent = '-';
+            $('#payment-cancel-retained').textContent = '-';
+            reloadButton.hidden = !cancelNeedsReload;
+
+            if (cancelNeedsReload) {
+                message.textContent = '처리 결과 확인을 위해 최신 결제 정보를 조회해 주세요.';
+                return;
+            }
+
+            message.textContent = '최신 결제 상태 확인 중입니다.';
+
+            try {
+                const reservation = await request('/api/reservations/' + item.reservation_id);
+
+                if (sequence !== cancelSequence) return;
+
+                const latest = reservation.latest_payment;
+
+                if (!latest || latest.id !== item.id) {
+                    message.textContent = '최신 결제만 취소할 수 있습니다.';
+                    return;
+                }
+
+                if (reservation.status !== 'COMPLETED'
+                    || latest.status !== item.status
+                    || reservation.payment_status !== latest.status) {
+                    message.textContent = '결제 상태가 변경되었습니다. 다시 조회해 주세요.';
+                    reloadButton.hidden = false;
+                    return;
+                }
+
+                const received = latest.methods.filter(m => m.method !== 'MEMBERSHIP')
+                    .reduce((sum, m) => sum + m.amount, 0);
+
+                const retained = latest.retained_membership_amount
+                    + latest.methods.filter(m => m.method === 'MEMBERSHIP')
+                        .reduce((sum, m) => sum + m.amount, 0);
+
+                $('#payment-cancel-retained').textContent = money(retained);
+
+                if (latest.status === 'REFUNDED') {
+                    $('#payment-cancel-amount').textContent = money(latest.cancelled_amount);
+                    message.textContent = '취소된 결제입니다. 예약 상세에서 재결제할 수 있습니다.';
+
+                    const link = $('#payment-repay-link');
+                    link.href = '/reservations/' + item.reservation_id;
+                    link.hidden = false;
+                    return;
+                }
+
+                if (latest.status !== 'PAID') {
+                    message.textContent = '결제 완료 상태에서만 취소할 수 있습니다.';
+                    return;
+                }
+
+                $('#payment-cancel-amount').textContent = money(received);
+
+                if (received <= 0) {
+                    message.textContent = '실제 수납 금액이 없는 결제는 취소할 수 없습니다.';
+                    return;
+                }
+
+                cancelCandidate = { id: latest.id, received, retained };
+                cancelForm.hidden = false;
+                message.textContent = '';
+
+            } catch (error) {
+                if (sequence !== cancelSequence) return;
+                message.textContent = error.message;
+                reloadButton.hidden = false;
+            }
+        }
+
+        if (cancelForm) {
+            const cancelFields = $('#payment-cancel-fields');
+            const cancelMessage = $('#payment-cancel-message');
+
+            $('#payment-cancel-reload').addEventListener('click', () => location.reload());
+
+            cancelForm.addEventListener('submit', async event => {
+                event.preventDefault();
+
+                if (cancelBusy || cancelNeedsReload || !cancelCandidate) return;
+
+                const target = cancelCandidate;
+                const reason = cancelForm.elements.cancel_reason.value.trim();
+
+                if (!reason) {
+                    cancelMessage.textContent = '취소 사유를 입력해 주세요.';
+                    return;
+                }
+
+                if (!confirm('실제 수납액 ' + money(target.received)
+                    + '의 환불 처리를 완료하셨습니까? 회원권 차감액 '
+                    + money(target.retained) + '은 유지되며 취소 기록만 저장됩니다.')) return;
+
+                cancelBusy = true;
+                cancelFields.disabled = true;
+                cancelMessage.textContent = '';
+
+                const header = $('meta[name="_csrf_header"]').content;
+                const token = $('meta[name="_csrf"]').content;
+
+                try {
+                    await request('/api/payments/' + target.id + '/cancel', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', [header]: token },
+                        body: JSON.stringify({ cancel_reason: reason })
+                    });
+
+                    // 최신 예약 상태, 결제 이력 및 회원권 잔액 다시 조회
+                    location.reload();
+
+                } catch (error) {
+                    cancelNeedsReload = true;
+                    cancelCandidate = null;
+                    cancelForm.hidden = true;
+
+                    cancelMessage.textContent = error.message
+                        + ' 실제 환불을 다시 처리하기 전에 결제 상태를 확인해 주세요.';
+
+                    $('#payment-cancel-reload').hidden = false;
+                } finally {
+                    cancelBusy = false;
+                    cancelFields.disabled = false;
+                }
+            });
+        }
+
         // 결제 당시 원본 정보는 현재 설정 및 실제 시술 변경과 무관
         function showPayment(item) {
+            if (cancelBusy) return;
+
             const info = $('#payment-info');
             info.replaceChildren();
 
@@ -67,7 +229,7 @@
                 ['최종 결제액', money(item.total_amount)],
                 ['기존 회원권 차감 유지액', money(item.retained_membership_amount)],
                 ['실제 수납 취소액', money(item.cancelled_amount)],
-                ['현재 유효 금액', money(item.effective_amount)],
+                ['해당 회차의 유효 금액', money(item.effective_amount)],
                 ['결제 담당자 ID', item.paid_by],
                 ['취소 사유', item.cancel_reason ?? '-'],
                 ['취소 시각', time(item.cancelled_at)],
@@ -112,11 +274,15 @@
             }
 
             $('#payment-detail').hidden = false;
+            prepareCancellation(item);
         }
 
         let historySequence = 0;
 
         async function loadPayments(page) {
+            if (cancelBusy) return;
+
+            resetCancellation();
             const sequence = ++historySequence;
             const message = $('#payment-history-message');
             message.textContent = '조회 중입니다.';
