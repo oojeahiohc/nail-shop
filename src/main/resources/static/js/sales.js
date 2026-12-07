@@ -39,6 +39,89 @@
         }
     }
 
+    // 기간 재조회 시 기존 차트 제거 후 같은 canvas에 재생성
+    function drawChart(id, labels, datasets, horizontal = false) {
+        const canvas = $('#' + id);
+        Chart.getChart(canvas)?.destroy();
+
+        canvas.parentElement.hidden = labels.length === 0;
+        if (!labels.length) return;
+
+        new Chart(canvas, {
+            type: 'bar',
+            data: { labels, datasets },
+            options: {
+                locale: 'ko-KR',
+                indexAxis: horizontal ? 'y' : 'x',
+                responsive: true,
+                animation: false,
+                scales: {
+                    // 취소 및 환불에 의한 음수 실적도 그대로 표시
+                    [horizontal ? 'x' : 'y']: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: value => money(value)
+                        }
+                    }
+                },
+                plugins: {
+                    tooltip: {
+                        callbacks: {
+                            label: context => context.dataset.label + ': ' + money(context.raw)
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // 서버 집계값 그대로 사용, 브라우저에서 매출 재계산 없음
+    function renderCharts(data) {
+        const receipts = '#1d4ed8';
+        const treatment = '#166534';
+
+        drawChart('sales-trend-chart',
+            data.trends.map(item => data.period === 'MONTH'
+                ? item.period_start.slice(0, 7) : item.period_start),
+            [
+                {
+                    label: '실제 수납 매출',
+                    data: data.trends.map(item => item.totals.net_receipts),
+                    backgroundColor: receipts
+                },
+                {
+                    label: '시술 실적',
+                    data: data.trends.map(item => item.totals.treatment_amount),
+                    backgroundColor: treatment
+                }
+            ]);
+
+        drawChart('sales-service-chart',
+            data.by_service.map(item => item.service_name),
+            [
+                {
+                    label: '시술 실적',
+                    data: data.by_service.map(item => item.treatment_amount),
+                    backgroundColor: treatment
+                }
+            ], true);
+
+        drawChart('sales-method-chart',
+            data.by_method.map(item => methodNames[item.method]),
+            [
+                {
+                    label: '실제 수납 매출',
+                    data: data.by_method.map(item => item.net_receipts),
+                    backgroundColor: receipts
+                },
+                {
+                    label: '시술 실적',
+                    data: data.by_method.map(item => item.treatment_amount),
+                    backgroundColor: treatment
+                }
+            ]);
+    }
+
     function render(data) {
         for (const [key, value] of Object.entries(data.totals)) {
             $('#' + key.replaceAll('_', '-')).textContent = money(value);
@@ -65,6 +148,26 @@
         $('#sales-trends-empty').hidden = data.trends.length > 0;
         $('#sales-services-empty').hidden = data.by_service.length > 0;
         report.hidden = false;
+
+        const chartMessage = $('#sales-chart-message');
+        chartMessage.textContent = '';
+
+        // 차트 로드 실패 시에도 기존 집계 표 사용 가능
+        if (!window.Chart) {
+            chartMessage.textContent = '차트를 불러오지 못했습니다. 아래 집계 표를 확인해 주세요.';
+            return;
+        }
+
+        try {
+            renderCharts(data);
+        } catch (error) {
+            for (const id of ['sales-trend-chart', 'sales-service-chart', 'sales-method-chart']) {
+                Chart.getChart($('#' + id))?.destroy();
+                $('#' + id).parentElement.hidden = true;
+            }
+
+            chartMessage.textContent = '차트 표시 오류. 아래 집계 표를 확인해 주세요.';
+        }
     }
 
     async function loadSales() {
@@ -74,8 +177,8 @@
         const period = fields.period.value;
 
         if (!start || !end || start > end
-                || start < '1000-01-01' || end > '9999-12-30'
-                || start.length !== 10 || end.length !== 10) {
+            || start < '1000-01-01' || end > '9999-12-30'
+            || start.length !== 10 || end.length !== 10) {
             message.textContent = '조회 기간을 확인해 주세요.';
             return;
         }
