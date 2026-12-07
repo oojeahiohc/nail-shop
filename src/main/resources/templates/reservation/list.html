@@ -8,6 +8,8 @@
 	<meta name="_csrf_header" th:content="${_csrf.headerName}">
 	<title>예약 관리 - Nail Shop</title>
 	<script src="/js/auth.js" defer></script>
+	<script src="/vendor/fullcalendar/index.global.min.js" defer></script>
+	<script src="/vendor/fullcalendar/ko.global.min.js" defer></script>
 	<script src="/js/reservation.js" defer></script>
 </head>
 
@@ -17,7 +19,7 @@
 		<h1>예약 관리</h1>
 		<p><a href="/reservations/create">예약 등록</a></p>
 		<section>
-			<h2>날짜별 일정</h2>
+			<h2>예약 캘린더</h2>
 			<form id="calendar-form">
 				<label for="calendar-date">날짜</label>
 				<input id="calendar-date" name="date" type="date" required>
@@ -26,11 +28,12 @@
 					<option value="">전체</option>
 				</select>
 				<button type="submit">조회</button>
-				<button id="day-prev" type="button">이전 날짜</button>
-				<button id="day-next" type="button">다음 날짜</button>
 			</form>
+
+			<p id="calendar-staff-message" role="status"></p>
+			<div id="reservation-calendar" aria-label="예약 일정"></div>
 			<table>
-				<caption>날짜별 예약</caption>
+				<caption>현재 캘린더 조회 범위의 예약</caption>
 				<thead>
 					<tr>
 						<th scope="col">예약 시간</th>
