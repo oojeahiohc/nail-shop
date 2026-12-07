@@ -50,4 +50,11 @@ public record PaymentDetail(
                 .filter(m -> "MEMBERSHIP".equals(m.method()))
                 .mapToLong(MethodAmount::amount).sum();
     }
+    
+    // 해당 결제에서 실제 수납한 현금, 카드, 계좌이체 합계
+    public long receivedAmount() {
+        return methods.stream()
+                .filter(method -> !"MEMBERSHIP".equals(method.method()))
+                .mapToLong(MethodAmount::amount).sum();
+    }
 }
