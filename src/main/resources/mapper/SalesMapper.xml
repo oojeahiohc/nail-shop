@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.nailshop.mapper.SalesMapper">
+
+    <!-- 결제, 취소, 회원권 구매 및 자체 환불을 각각의 발생일에 반영 -->
+    <sql id="moneyEvents">
+        <!-- 취소된 결제도 최초 수납일에는 가산, 회원권 사용액은 시술 실적에만 포함 -->
+        SELECT p.paid_at AS event_at,
+               pm.method,
+               CASE WHEN pm.method = 'MEMBERSHIP' THEN 0
+                    ELSE pm.amount END AS service_receipts,
+               0 AS membership_receipts,
+               0 AS service_cancellations,
+               0 AS membership_refunds,
+               pm.amount AS treatment_amount
+        FROM payments p
+        JOIN payment_methods pm ON pm.payment_id = p.id
+        WHERE p.paid_at >= #{start} AND p.paid_at &lt; #{end}
+
+        UNION ALL
+
+        <!-- 실제 수납 취소액만 취소일에 차감, 회원권 차감액 유지 -->
+        SELECT p.cancelled_at, pm.method,
+               0, 0, pm.amount, 0, -pm.amount
+        FROM payments p
+        JOIN payment_methods pm ON pm.payment_id = p.id
+        WHERE p.status = 'REFUNDED'
+          AND pm.method IN ('CASH', 'CARD', 'TRANSFER')
+          AND p.cancelled_at >= #{start} AND p.cancelled_at &lt; #{end}
+
+        UNION ALL
+
+        <!-- 구매 당시 실제 판매액만 수납 매출에 가산, 추가 적립액 제외 -->
+        SELECT mp.purchased_at, mp.payment_method,
+               0, mp.paid_amount, 0, 0, 0
+        FROM membership_purchases mp
+        WHERE mp.purchased_at >= #{start} AND mp.purchased_at &lt; #{end}
+
+        UNION ALL
+
+        <!-- 회원권 자체 환불액은 실제 환불 수단 및 환불일 기준 차감 -->
+        SELECT mp.refunded_at, mp.refund_method,
+               0, 0, 0, mp.refund_amount, 0
+        FROM membership_purchases mp
+        WHERE mp.status = 'REFUNDED'
+          AND mp.refunded_at >= #{start} AND mp.refunded_at &lt; #{end}
+    </sql>
+
+    <!-- 동일한 거래 내역을 일별 또는 월별로 집계 -->
+    <select id="findTrends" resultType="com.nailshop.mapper.SalesMapper$TrendRow">
+        WITH events AS (
+            <include refid="moneyEvents"/>
+        )
+        SELECT
+            <choose>
+                <when test="period == 'MONTH'">
+                    CAST(DATE_FORMAT(event_at, '%Y-%m-01') AS DATE)
+                </when>
+                <otherwise>
+                    DATE(event_at)
+                </otherwise>
+            </choose>
+            AS period_start,
+            SUM(service_receipts) AS service_receipts,
+            SUM(membership_receipts) AS membership_receipts,
+            SUM(service_cancellations) AS service_cancellations,
+            SUM(membership_refunds) AS membership_refunds,
+            SUM(treatment_amount) AS treatment_amount
+        FROM events
+        GROUP BY period_start
+        ORDER BY period_start
+    </select>
+
+    <!-- 재결제에서는 기존 회원권 차감액을 다시 실적에 더하지 않도록 조정 -->
+    <select id="findByService"
+            resultType="com.nailshop.dto.sales.SalesReport$ServiceSales">
+        WITH service_events AS (
+            <!-- 각 결제 당시의 시술 순금액 가산 -->
+            SELECT pi.service_id,
+                   pi.price - pi.discount_amount AS amount
+            FROM payments p
+            JOIN payment_items pi ON pi.payment_id = p.id
+            WHERE p.paid_at >= #{start} AND p.paid_at &lt; #{end}
+
+            UNION ALL
+
+            <!-- 취소 시 시술별 실제 수납액만 차감 -->
+            SELECT pi.service_id,
+                   -(pi.price - pi.discount_amount - pi.membership_share)
+            FROM payments p
+            JOIN payment_items pi ON pi.payment_id = p.id
+            WHERE p.status = 'REFUNDED'
+              AND p.cancelled_at >= #{start} AND p.cancelled_at &lt; #{end}
+
+            UNION ALL
+
+            <!-- 재결제일에 직전 결제의 잔존 회원권 실적을 차감하여 중복 집계 방지 -->
+            SELECT pi.service_id, -pi.membership_share
+            FROM payments p
+            JOIN payments previous
+              ON previous.reservation_id = p.reservation_id
+             AND previous.attempt_no = p.attempt_no - 1
+            JOIN payment_items pi ON pi.payment_id = previous.id
+            WHERE p.attempt_no > 1
+              AND previous.status = 'REFUNDED'
+              AND p.paid_at >= #{start} AND p.paid_at &lt; #{end}
+        )
+        <!-- 시술명 변경과 무관하게 같은 시술 ID로 집계, 현재 이름으로 표시 -->
+        SELECT e.service_id, s.name AS service_name,
+               SUM(e.amount) AS treatment_amount
+        FROM service_events e
+        JOIN services s ON s.id = e.service_id
+        GROUP BY e.service_id, s.name
+        ORDER BY treatment_amount DESC, e.service_id
+    </select>
+
+    <!-- 회원권 사용 수단의 실제 수납 매출은 0원, 신규 차감액만 실적 반영 -->
+    <select id="findByMethod"
+            resultType="com.nailshop.dto.sales.SalesReport$MethodSales">
+        WITH events AS (
+            <include refid="moneyEvents"/>
+        )
+        SELECT method,
+               SUM(service_receipts + membership_receipts
+                   - service_cancellations - membership_refunds) AS net_receipts,
+               SUM(treatment_amount) AS treatment_amount
+        FROM events
+        GROUP BY method
+    </select>
+
+</mapper>
