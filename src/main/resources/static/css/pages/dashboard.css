@@ -1,0 +1,70 @@
+/* 대시보드 전용 */
+.dashboard, .dashboard-section {
+    display: grid;
+    gap: var(--section-space);
+    min-width: 0;
+}
+
+.dashboard { gap: var(--space-4); }
+
+.dashboard-heading {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.dashboard-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
+}
+
+#dashboard-counts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+#dashboard-counts > li {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: 0;
+    padding: var(--section-space);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    font-weight: var(--font-weight-medium);
+}
+
+#dashboard-counts > li:first-child {
+    color: var(--color-primary);
+}
+
+
+
+.dashboard-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+@media (min-width: 768px) {
+    .dashboard { gap: var(--space-5); }
+
+    #dashboard-counts {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1024px) {
+    #dashboard-counts {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    }
+}
+
+/* 극소 화면 및 확대 환경에서는 한 열로 배치 */
+@media (max-width: 359px) {
+    #dashboard-counts { grid-template-columns: minmax(0, 1fr); }
+}

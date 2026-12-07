@@ -1,82 +1,101 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="_csrf" th:content="${_csrf.token}">
-	<meta name="_csrf_header" th:content="${_csrf.headerName}">
-	<title>예약 관리 - Nail Shop</title>
-	<script src="/js/auth.js" defer></script>
-	<script src="/vendor/fullcalendar/index.global.min.js" defer></script>
-	<script src="/vendor/fullcalendar/ko.global.min.js" defer></script>
-	<script src="/js/reservation.js" defer></script>
-</head>
-
-<body>
-	<header th:replace="~{fragments/header :: header}"></header>
-	<main id="reservation-list-page">
-		<h1>예약 관리</h1>
-		<p><a href="/reservations/create">예약 등록</a></p>
-		<section>
-			<h2>예약 캘린더</h2>
-			<form id="calendar-form">
-				<label for="calendar-date">날짜</label>
-				<input id="calendar-date" name="date" type="date" required>
-				<label for="calendar-staff">담당자</label>
-				<select id="calendar-staff" name="staff_id">
-					<option value="">전체</option>
-				</select>
-				<button type="submit">조회</button>
-			</form>
-
-			<p id="calendar-staff-message" role="status"></p>
-			<div id="reservation-calendar" aria-label="예약 일정"></div>
-			<table>
-				<caption>현재 캘린더 조회 범위의 예약</caption>
-				<thead>
-					<tr>
-						<th scope="col">예약 시간</th>
-						<th scope="col">고객 / 전화번호</th>
-						<th scope="col">담당자</th>
-						<th scope="col">시술</th>
-						<th scope="col">상태</th>
-						<th scope="col">실제 방문일</th>
-					</tr>
-				</thead>
-				<tbody id="calendar-list"></tbody>
-			</table>
-			<p id="calendar-message" role="status"></p>
-		</section>
-		<section>
-			<h2>고객 방문 이력 검색</h2>
-			<form id="reservation-search">
-				<label for="reservation-q">이름 또는 전화번호</label>
-				<input id="reservation-q" name="q" type="search">
-				<button type="submit">검색</button>
-			</form>
-			<table>
-				<caption>예약 및 방문 이력</caption>
-				<thead>
-					<tr>
-						<th scope="col">예약 시간</th>
-						<th scope="col">고객 / 전화번호</th>
-						<th scope="col">담당자</th>
-						<th scope="col">시술</th>
-						<th scope="col">상태</th>
-						<th scope="col">실제 방문일</th>
-					</tr>
-				</thead>
-				<tbody id="reservation-history-list"></tbody>
-			</table>
-			<p id="reservation-history-message" role="status"></p>
-			<nav aria-label="예약 이력 페이지">
-				<button id="reservation-history-prev" type="button" disabled>이전</button>
-				<span id="reservation-history-page"></span>
-				<button id="reservation-history-next" type="button" disabled>다음</button>
-			</nav>
-		</section>
-	</main>
-</body>
-
+<html lang="ko" th:with="activeMenu='reservations'" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <meta name="_csrf" th:content="${_csrf.token}"/>
+        <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+        <title>예약 관리 - Nail Shop</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect"/>
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+        <link href="/css/common.css" rel="stylesheet" th:href="@{/css/common.css}"/>
+        <link href="/css/pages/reservation.css" rel="stylesheet" th:href="@{/css/pages/reservation.css}"/>
+        <script defer="" src="/js/auth.js"></script>
+        <script defer="" src="/vendor/fullcalendar/index.global.min.js"></script>
+        <script defer="" src="/vendor/fullcalendar/ko.global.min.js"></script>
+        <script defer="" src="/js/reservation.js"></script>
+    </head>
+    <body class="app-layout">
+        <header th:replace="~{fragments/header :: header}"></header>
+        <main class="page" id="reservation-list-page">
+            <div class="container management-page reservation-page">
+                <div class="page-heading">
+                    <h1>예약 관리</h1>
+                    <p class="action-row">
+                        <a class="button button--primary" href="/reservations/create" th:href="@{/reservations/create}">예약 등록</a>
+                    </p>
+                </div>
+                <section class="panel">
+                    <h2>예약 캘린더</h2>
+                    <form class="filter-form" id="calendar-form">
+                        <div class="filter-field">
+                            <label for="calendar-date">날짜</label>
+                            <input class="form-control" id="calendar-date" name="date" required="" type="date"/>
+                        </div>
+                        <div class="filter-field">
+                            <label for="calendar-staff">담당자</label>
+                            <select class="form-control" id="calendar-staff" name="staff_id">
+                                <option value="">전체</option>
+                            </select>
+                        </div>
+                        <button class="button button--primary" type="submit">조회</button>
+                    </form>
+                    <p class="status-message" id="calendar-staff-message" role="status"></p>
+                    <div aria-label="예약 캘린더" class="calendar-scroll" role="region" tabindex="0">
+                        <div aria-label="예약 일정" id="reservation-calendar"></div>
+                    </div>
+                    <div aria-label="현재 캘린더 조회 범위의 예약" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">현재 캘린더 조회 범위의 예약</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">예약 시간</th>
+                                    <th scope="col">고객 / 전화번호</th>
+                                    <th scope="col">담당자</th>
+                                    <th scope="col">시술</th>
+                                    <th scope="col">상태</th>
+                                    <th scope="col">실제 방문일</th>
+                                </tr>
+                            </thead>
+                            <tbody id="calendar-list"></tbody>
+                        </table>
+                    </div>
+                    <p class="status-message" id="calendar-message" role="status"></p>
+                </section>
+                <section class="panel">
+                    <h2>고객 방문 이력 검색</h2>
+                    <form class="filter-form" id="reservation-search">
+                        <div class="filter-field">
+                            <label for="reservation-q">이름 또는 전화번호</label>
+                            <input class="form-control" id="reservation-q" name="q" type="search"/>
+                        </div>
+                        <button class="button button--primary" type="submit">검색</button>
+                    </form>
+                    <div aria-label="예약 및 방문 이력" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">예약 및 방문 이력</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">예약 시간</th>
+                                    <th scope="col">고객 / 전화번호</th>
+                                    <th scope="col">담당자</th>
+                                    <th scope="col">시술</th>
+                                    <th scope="col">상태</th>
+                                    <th scope="col">실제 방문일</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reservation-history-list"></tbody>
+                        </table>
+                    </div>
+                    <p class="status-message" id="reservation-history-message" role="status"></p>
+                    <nav aria-label="예약 이력 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="reservation-history-prev" type="button">이전</button>
+                        <span id="reservation-history-page"></span>
+                        <button class="button button--secondary" disabled="" id="reservation-history-next" type="button">다음</button>
+                    </nav>
+                </section>
+            </div>
+        </main>
+    </body>
 </html>

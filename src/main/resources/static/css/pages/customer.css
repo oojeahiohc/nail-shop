@@ -1,0 +1,2 @@
+/* 고객 상세의 기본 정보와 긴 특이사항은 공통 폼 그리드를 사용 */
+#customer-summary dd { color: var(--color-text); }

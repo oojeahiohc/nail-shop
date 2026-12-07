@@ -1,102 +1,130 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="_csrf" th:content="${_csrf.token}">
-	<meta name="_csrf_header" th:content="${_csrf.headerName}">
-	<title>예약 등록 - Nail Shop</title>
-	<script src="/js/auth.js" defer></script>
-	<script src="/js/reservation.js" defer></script>
-</head>
-
-<body>
-	<header th:replace="~{fragments/header :: header}"></header>
-	<main id="reservation-create-page">
-		<h1>예약 등록</h1>
-		<p><a href="/reservations">예약 목록</a></p>
-		<section>
-			<h2>고객 선택</h2>
-			<form id="customer-search-form">
-				<label for="customer-q">이름 또는 전화번호</label>
-				<input id="customer-q" name="q" type="search">
-				<button type="submit">검색</button>
-			</form>
-			<ul id="customer-results"></ul>
-			<p id="customer-search-message" role="status"></p>
-			<nav aria-label="고객 검색 페이지">
-				<button id="customer-search-prev" type="button" disabled>이전</button>
-				<span id="customer-search-page"></span>
-				<button id="customer-search-next" type="button" disabled>다음</button>
-			</nav>
-			<details id="new-customer">
-				<summary>신규 고객 등록</summary>
-				<form id="customer-create-form">
-					<p><label for="customer-name">이름</label>
-						<input id="customer-name" name="name" maxlength="50" required>
-					</p>
-					<p><label for="customer-phone">전화번호</label>
-						<input id="customer-phone" name="phone" type="tel" required>
-					</p>
-					<p><label for="customer-notes">특이사항</label>
-						<textarea id="customer-notes" name="notes"></textarea>
-					</p>
-					<button type="submit">고객 등록</button>
-				</form>
-				<p id="customer-create-message" role="status"></p>
-			</details>
-			<p id="selected-customer" role="status">고객을 선택해 주세요.</p>
-		</section>
-		<section>
-			<h2>예약 정보</h2>
-			<form id="reservation-form">
-				<fieldset id="reservation-fields" disabled>
-					<legend>방문 및 시술 일정</legend>
-					<p>
-						<label for="visit-type">방문 유형</label>
-						<select id="visit-type" name="visit_type" required>
-							<option value="ADVANCE">사전 예약</option>
-							<option value="WALK_IN">현장 방문</option>
-						</select>
-					</p>
-					<p>
-						<label for="start-at">예약 시작</label>
-						<input id="start-at" name="start_at" type="datetime-local" step="60" required>
-					</p>
-					<p>
-						<label for="staff-id">담당자</label>
-						<select id="staff-id" name="staff_id" required>
-							<option value="">선택</option>
-						</select>
-					</p>
-					<p>
-						<label for="service-select">시술 항목</label>
-						<select id="service-select">
-							<option value="">선택</option>
-						</select>
-						<button id="add-service" type="button">추가</button>
-					</p>
-					<table>
-						<caption>선택 예정 시술</caption>
-						<thead>
-							<tr>
-								<th scope="col">시술명</th>
-								<th scope="col">금액</th>
-								<th scope="col">소요 시간</th>
-								<th scope="col">제거</th>
-							</tr>
-						</thead>
-						<tbody id="planned-edit-list"></tbody>
-					</table>
-					<p>예상 종료 시각: <output id="expected-end">-</output></p>
-					<button type="submit">예약 등록</button>
-					<a href="/reservations">취소</a>
-				</fieldset>
-			</form>
-			<p id="reservation-message" role="status"></p>
-		</section>
-	</main>
-</body>
-
+<html lang="ko" th:with="activeMenu='reservations'" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <meta name="_csrf" th:content="${_csrf.token}"/>
+        <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+        <title>예약 등록 - Nail Shop</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect"/>
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+        <link href="/css/common.css" rel="stylesheet" th:href="@{/css/common.css}"/>
+        <link href="/css/pages/reservation.css" rel="stylesheet" th:href="@{/css/pages/reservation.css}"/>
+        <script defer="" src="/js/auth.js"></script>
+        <script defer="" src="/js/reservation.js"></script>
+    </head>
+    <body class="app-layout">
+        <header th:replace="~{fragments/header :: header}"></header>
+        <main class="page" id="reservation-create-page">
+            <div class="container management-page reservation-page">
+                <div class="page-heading">
+                    <h1>예약 등록</h1>
+                    <p class="action-row">
+                        <a class="button button--secondary" href="/reservations">예약 목록</a>
+                    </p>
+                </div>
+                <section class="panel">
+                    <h2>고객 선택</h2>
+                    <form class="filter-form" id="customer-search-form">
+                        <div class="filter-field">
+                            <label for="customer-q">이름 또는 전화번호</label>
+                            <input class="form-control" id="customer-q" name="q" type="search"/>
+                        </div>
+                        <button class="button button--primary" type="submit">검색</button>
+                    </form>
+                    <ul class="result-list" id="customer-results" role="list"></ul>
+                    <p class="status-message" id="customer-search-message" role="status"></p>
+                    <nav aria-label="고객 검색 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="customer-search-prev" type="button">이전</button>
+                        <span id="customer-search-page"></span>
+                        <button class="button button--secondary" disabled="" id="customer-search-next" type="button">다음</button>
+                    </nav>
+                    <details class="disclosure" id="new-customer">
+                        <summary>신규 고객 등록</summary>
+                        <form class="form-stack" id="customer-create-form">
+                            <p class="form-field">
+                                <label for="customer-name">이름</label>
+                                <input class="form-control" id="customer-name" maxlength="50" name="name" required=""/>
+                            </p>
+                            <p class="form-field">
+                                <label for="customer-phone">전화번호</label>
+                                <input class="form-control" id="customer-phone" name="phone" required="" type="tel"/>
+                            </p>
+                            <p class="form-field">
+                                <label for="customer-notes">특이사항</label>
+                                <textarea class="form-control" id="customer-notes" name="notes"></textarea>
+                            </p>
+                            <button class="button button--primary" type="submit">고객 등록</button>
+                        </form>
+                        <p class="status-message" id="customer-create-message" role="status"></p>
+                    </details>
+                    <p class="status-message selection-summary" id="selected-customer" role="status">
+                        고객을 선택해 주세요.
+                    </p>
+                </section>
+                <section class="panel">
+                    <h2>예약 정보</h2>
+                    <form class="form-stack" id="reservation-form">
+                        <fieldset class="form-group" disabled="" id="reservation-fields">
+                            <legend>방문 및 시술 일정</legend>
+                            <div class="field-grid">
+                                <p class="form-field">
+                                    <label for="visit-type">방문 유형</label>
+                                    <select class="form-control" id="visit-type" name="visit_type" required="">
+                                        <option value="ADVANCE">사전 예약</option>
+                                        <option value="WALK_IN">현장 방문</option>
+                                    </select>
+                                </p>
+                                <p class="form-field">
+                                    <label for="start-at">예약 시작</label>
+                                    <input class="form-control" id="start-at" name="start_at" required="" step="60" type="datetime-local"/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="staff-id">담당자</label>
+                                    <select class="form-control" id="staff-id" name="staff_id" required="">
+                                        <option value="">선택</option>
+                                    </select>
+                                </p>
+                                <p class="form-field">
+                                    <label for="service-select">시술 항목</label>
+                                    <div class="input-action">
+                                        <select class="form-control" id="service-select">
+                                            <option value="">선택</option>
+                                        </select>
+                                        <button class="button button--secondary" id="add-service" type="button">추가</button>
+                                    </div>
+                                </p>
+                            </div>
+                            <div aria-label="선택 예정 시술" class="table-scroll" role="region" tabindex="0">
+                                <table class="data-table">
+                                    <caption class="visually-hidden">선택 예정 시술</caption>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col">시술명</th>
+                                            <th scope="col">금액</th>
+                                            <th scope="col">소요 시간</th>
+                                            <th scope="col">제거</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="planned-edit-list"></tbody>
+                                </table>
+                            </div>
+                            <p>
+                                예상 종료 시각:
+                                <output id="expected-end">
+                                    -
+                                </output>
+                            </p>
+                            <div class="action-row">
+                                <button class="button button--primary" type="submit">예약 등록</button>
+                                <a class="button button--secondary" href="/reservations">취소</a>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <p class="status-message" id="reservation-message" role="status"></p>
+                </section>
+            </div>
+        </main>
+    </body>
 </html>

@@ -1,149 +1,173 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="_csrf" th:content="${_csrf.token}">
-	<meta name="_csrf_header" th:content="${_csrf.headerName}">
-	<title>고객 상세 - Nail Shop</title>
-	<script src="/js/auth.js" defer></script>
-	<script src="/js/customer.js" defer></script>
-	<script src="/js/payment.js" defer></script>
-</head>
-
-<body>
-	<header th:replace="~{fragments/header :: header}"></header>
-	<main id="customer-detail-page" th:data-customer-id="${customerId}">
-		<h1>고객 상세</h1>
-		<p><a th:href="@{/customers}">고객 목록</a></p>
-
-		<section>
-			<h2>고객 정보</h2>
-			<p id="detail-message" role="status"></p>
-			<form id="customer-update-form" hidden>
-				<fieldset>
-					<legend>기본 정보</legend>
-					<p>
-						<label for="name">이름</label>
-						<input id="name" name="name" maxlength="50" required>
-					</p>
-					<p>
-						<label for="phone">전화번호</label>
-						<input id="phone" name="phone" type="tel" required>
-					</p>
-					<p>
-						<label for="notes">특이사항</label>
-						<textarea id="notes" name="notes" rows="4"></textarea>
-					</p>
-					<button type="submit">저장</button>
-				</fieldset>
-			</form>
-			<dl id="customer-summary" hidden>
-				<dt>회원권 보유 여부</dt>
-				<dd id="has-membership"></dd>
-				<dt>사용 가능 잔액</dt>
-				<dd id="available-balance"></dd>
-				<dt>최근 방문</dt>
-				<dd id="last-visit"></dd>
-			</dl>
-		</section>
-
-		<section id="membership-history" hidden>
-			<h2>회원권 이력</h2>
-			<p>
-				<a th:href="@{/memberships(customer_id=${customerId})}">회원권 관리</a>
-			</p>
-			<table>
-				<caption>고객별 회원권 구매 및 충전 이력</caption>
-				<thead>
-					<tr>
-						<th scope="col">상품</th>
-						<th scope="col">수납액</th>
-						<th scope="col">적립액</th>
-						<th scope="col">사용 가능액</th>
-						<th scope="col">구매일</th>
-						<th scope="col">만료일</th>
-						<th scope="col">상태</th>
-					</tr>
-				</thead>
-				<tbody id="membership-history-list"></tbody>
-			</table>
-			<p id="membership-history-message" role="status"></p>
-			<nav aria-label="고객 회원권 이력 페이지">
-				<button id="membership-history-prev" type="button" disabled>이전</button>
-				<span id="membership-history-page"></span>
-				<button id="membership-history-next" type="button" disabled>다음</button>
-			</nav>
-		</section>
-		<section id="visit-history" hidden>
-			<h2>예약 및 방문 이력</h2>
-			<table>
-				<caption>고객별 예약 및 방문 이력</caption>
-				<thead>
-					<tr>
-						<th scope="col">예약 일시</th>
-						<th scope="col">담당자</th>
-						<th scope="col">시술</th>
-						<th scope="col">상태</th>
-						<th scope="col">실제 방문일</th>
-					</tr>
-				</thead>
-				<tbody id="visit-history-list"></tbody>
-			</table>
-			<p id="visit-history-message" role="status"></p>
-			<nav aria-label="고객 방문 이력 페이지">
-				<button id="visit-history-prev" type="button" disabled>이전</button>
-				<span id="visit-history-page"></span>
-				<button id="visit-history-next" type="button" disabled>다음</button>
-			</nav>
-		</section>
-		<section id="payment-history" hidden>
-			<h2>결제 이력</h2>
-			<table>
-				<caption>시술 결제 기록</caption>
-				<thead>
-					<tr>
-						<th scope="col">결제 시각</th>
-						<th scope="col">고객</th>
-						<th scope="col">회차</th>
-						<th scope="col">최종 금액</th>
-						<th scope="col">상태</th>
-						<th scope="col">취소액</th>
-						<th scope="col">상세</th>
-					</tr>
-				</thead>
-				<tbody id="payment-history-list"></tbody>
-			</table>
-			<p id="payment-history-message" role="status"></p>
-			<nav aria-label="결제 이력 페이지">
-				<button id="payment-history-prev" type="button" disabled>이전</button>
-				<span id="payment-history-page"></span>
-				<button id="payment-history-next" type="button" disabled>다음</button>
-			</nav>
-			<section id="payment-detail" hidden>
-				<h3>선택 결제 상세</h3>
-				<p><a id="payment-reservation-link">예약 상세</a></p>
-				<dl id="payment-info"></dl>
-				<h4>결제 수단별 금액</h4>
-				<ul id="payment-method-list"></ul>
-				<h4>결제 당시 시술</h4>
-				<table>
-					<caption>시술별 할인 및 회원권 배분액</caption>
-					<thead>
-						<tr>
-							<th scope="col">시술명</th>
-							<th scope="col">가격</th>
-							<th scope="col">할인</th>
-							<th scope="col">회원권 배분액</th>
-							<th scope="col">순금액</th>
-						</tr>
-					</thead>
-					<tbody id="payment-item-list"></tbody>
-				</table>
-			</section>
-		</section>
-	</main>
-</body>
-
+<html lang="ko" th:with="activeMenu='customers'" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <meta name="_csrf" th:content="${_csrf.token}"/>
+        <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+        <title>고객 상세 - Nail Shop</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect"/>
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+        <link href="/css/common.css" rel="stylesheet" th:href="@{/css/common.css}"/>
+        <link href="/css/pages/customer.css" rel="stylesheet" th:href="@{/css/pages/customer.css}"/>
+        <script defer="" src="/js/auth.js"></script>
+        <script defer="" src="/js/customer.js"></script>
+        <script defer="" src="/js/payment.js"></script>
+    </head>
+    <body class="app-layout">
+        <header th:replace="~{fragments/header :: header}"></header>
+        <main class="page" id="customer-detail-page" th:data-customer-id="${customerId}">
+            <div class="container management-page customer-page">
+                <div class="page-heading">
+                    <h1>고객 상세</h1>
+                    <p class="action-row">
+                        <a class="button button--secondary" th:href="@{/customers}">고객 목록</a>
+                    </p>
+                </div>
+                <section class="panel">
+                    <h2>고객 정보</h2>
+                    <p class="status-message" id="detail-message" role="status"></p>
+                    <form class="form-stack" hidden="" id="customer-update-form">
+                        <fieldset class="form-group">
+                            <legend>기본 정보</legend>
+                            <div class="field-grid">
+                                <p class="form-field">
+                                    <label for="name">이름</label>
+                                    <input class="form-control" id="name" maxlength="50" name="name" required=""/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="phone">전화번호</label>
+                                    <input class="form-control" id="phone" name="phone" required="" type="tel"/>
+                                </p>
+                            </div>
+                            <p class="form-field">
+                                <label for="notes">특이사항</label>
+                                <textarea class="form-control" id="notes" name="notes" rows="4"></textarea>
+                            </p>
+                            <button class="button button--primary" type="submit">저장</button>
+                        </fieldset>
+                    </form>
+                    <dl class="summary-grid" hidden="" id="customer-summary">
+                        <div class="summary-item">
+                            <dt>회원권 보유 여부</dt>
+                            <dd id="has-membership"></dd>
+                        </div>
+                        <div class="summary-item">
+                            <dt>사용 가능 잔액</dt>
+                            <dd id="available-balance"></dd>
+                        </div>
+                        <div class="summary-item">
+                            <dt>최근 방문</dt>
+                            <dd id="last-visit"></dd>
+                        </div>
+                    </dl>
+                </section>
+                <section class="panel" hidden="" id="membership-history">
+                    <h2>회원권 이력</h2>
+                    <p>
+                        <a class="button button--secondary" th:href="@{/memberships(customer_id=${customerId})}">회원권 관리</a>
+                    </p>
+                    <div aria-label="고객별 회원권 구매 및 충전 이력" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">고객별 회원권 구매 및 충전 이력</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">상품</th>
+                                    <th scope="col">수납액</th>
+                                    <th scope="col">적립액</th>
+                                    <th scope="col">사용 가능액</th>
+                                    <th scope="col">구매일</th>
+                                    <th scope="col">만료일</th>
+                                    <th scope="col">상태</th>
+                                </tr>
+                            </thead>
+                            <tbody id="membership-history-list"></tbody>
+                        </table>
+                    </div>
+                    <p class="status-message" id="membership-history-message" role="status"></p>
+                    <nav aria-label="고객 회원권 이력 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="membership-history-prev" type="button">이전</button>
+                        <span id="membership-history-page"></span>
+                        <button class="button button--secondary" disabled="" id="membership-history-next" type="button">다음</button>
+                    </nav>
+                </section>
+                <section class="panel" hidden="" id="visit-history">
+                    <h2>예약 및 방문 이력</h2>
+                    <div aria-label="고객별 예약 및 방문 이력" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">고객별 예약 및 방문 이력</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">예약 일시</th>
+                                    <th scope="col">담당자</th>
+                                    <th scope="col">시술</th>
+                                    <th scope="col">상태</th>
+                                    <th scope="col">실제 방문일</th>
+                                </tr>
+                            </thead>
+                            <tbody id="visit-history-list"></tbody>
+                        </table>
+                    </div>
+                    <p class="status-message" id="visit-history-message" role="status"></p>
+                    <nav aria-label="고객 방문 이력 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="visit-history-prev" type="button">이전</button>
+                        <span id="visit-history-page"></span>
+                        <button class="button button--secondary" disabled="" id="visit-history-next" type="button">다음</button>
+                    </nav>
+                </section>
+                <section class="panel" hidden="" id="payment-history">
+                    <h2>결제 이력</h2>
+                    <div aria-label="시술 결제 기록" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">시술 결제 기록</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">결제 시각</th>
+                                    <th scope="col">고객</th>
+                                    <th scope="col">회차</th>
+                                    <th scope="col">최종 금액</th>
+                                    <th scope="col">상태</th>
+                                    <th scope="col">취소액</th>
+                                    <th scope="col">상세</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payment-history-list"></tbody>
+                        </table>
+                    </div>
+                    <p class="status-message" id="payment-history-message" role="status"></p>
+                    <nav aria-label="결제 이력 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="payment-history-prev" type="button">이전</button>
+                        <span id="payment-history-page"></span>
+                        <button class="button button--secondary" disabled="" id="payment-history-next" type="button">다음</button>
+                    </nav>
+                    <section class="subpanel" hidden="" id="payment-detail">
+                        <h3>선택 결제 상세</h3>
+                        <p>
+                            <a id="payment-reservation-link">예약 상세</a>
+                        </p>
+                        <dl class="summary-grid" id="payment-info"></dl>
+                        <h4>결제 수단별 금액</h4>
+                        <ul class="item-list" id="payment-method-list" role="list"></ul>
+                        <h4>결제 당시 시술</h4>
+                        <div aria-label="시술별 할인 및 회원권 배분액" class="table-scroll" role="region" tabindex="0">
+                            <table class="data-table">
+                                <caption class="visually-hidden">시술별 할인 및 회원권 배분액</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">시술명</th>
+                                        <th scope="col">가격</th>
+                                        <th scope="col">할인</th>
+                                        <th scope="col">회원권 배분액</th>
+                                        <th scope="col">순금액</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payment-item-list"></tbody>
+                            </table>
+                        </div>
+                    </section>
+                </section>
+            </div>
+        </main>
+    </body>
 </html>

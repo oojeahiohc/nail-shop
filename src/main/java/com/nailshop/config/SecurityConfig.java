@@ -57,7 +57,9 @@ public class SecurityConfig {
 			HttpSessionCsrfTokenRepository csrfRepository, JsonMapper jsonMapper, SessionRegistry sessionRegistry)
 			throws Exception {
 
-		http.authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+		http.authorizeHttpRequests(auth -> auth
+				.requestMatchers("/css/**", "/js/**").permitAll()
+				.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 				.requestMatchers(HttpMethod.GET, "/login", "/js/auth.js").permitAll()
 				.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
 				// 담당자 목록은 공통, 계정 및 설정 관리와 매출은 관리자 전용

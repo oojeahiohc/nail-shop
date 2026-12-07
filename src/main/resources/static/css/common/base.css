@@ -1,0 +1,46 @@
+html {
+    font-size: 100%;
+}
+
+body {
+    font-family: "Noto Sans KR", sans-serif;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-regular);
+    line-height: 1.5;
+    color: var(--color-text);
+    background: var(--color-page);
+    overflow-wrap: anywhere;
+}
+
+h1 { font-size: var(--font-size-2xl); font-weight: var(--font-weight-bold); }
+h2 { font-size: var(--font-size-xl); font-weight: var(--font-weight-semibold); }
+h3 { font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }
+
+label, button {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+}
+
+small { font-size: var(--font-size-sm); }
+
+main a:not(.button) {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: .2em;
+}
+
+main ul:not([class]):not([id]) {
+    list-style: disc;
+    padding-inline-start: var(--space-4);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+[hidden] { display: none !important; }
+
+h4 { font-size: var(--font-size-base); font-weight: var(--font-weight-semibold); }
+
+:where(button, input, select, textarea):disabled { opacity: .65; }

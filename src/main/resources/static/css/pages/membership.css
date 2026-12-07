@@ -1,0 +1,2 @@
+/* 회원권 상세의 수납 및 잔액 정보 */
+#purchase-info dd, #initial-amount, #paid-amount { color: var(--color-text); }

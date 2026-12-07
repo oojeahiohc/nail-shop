@@ -1,0 +1,32 @@
+/* 로그인 전용 */
+.login-layout {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: var(--page-block) var(--page-inline);
+}
+
+.login-panel {
+    display: grid;
+    gap: var(--section-space);
+    width: 100%;
+    max-width: 26rem;
+    min-width: 0;
+    padding: var(--section-space);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+}
+
+.login-panel h1 {
+    color: var(--color-text);
+}
+
+#login-form {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+#login-form .button { width: 100%; }

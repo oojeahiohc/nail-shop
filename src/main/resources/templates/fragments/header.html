@@ -2,21 +2,27 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org">
 
 <body>
-	<header th:fragment="header">
-		<p>Nail Shop</p>
-		<nav aria-label="주 메뉴">
-			<a th:href="@{/dashboard}">대시보드</a>
-			<a th:href="@{/reservations}">예약 관리</a>
-			<a th:href="@{/customers}">고객 관리</a>
-			<a th:href="@{/memberships}">회원권 관리</a>
-			<a th:href="@{/payments}">결제 관리</a>
-			<a th:if="${admin}" th:href="@{/sales}">매출 관리</a>
-			<a th:if="${admin}" th:href="@{/settings}">환경 설정</a>
-		</nav>
-		<form id="logout-form" method="post" th:action="@{/api/auth/logout}">
-			<button type="submit">로그아웃</button>
-		</form>
-		<p id="auth-message" role="alert"></p>
+	<header class="site-header" th:fragment="header">
+		<div class="container">
+			<p class="site-brand">Nail Shop</p>
+			<nav class="site-nav" aria-label="주 메뉴">
+				<a th:href="@{/dashboard}" th:attr="aria-current=${activeMenu == 'dashboard' ? 'page' : null}">대시보드</a>
+				<a th:href="@{/reservations}" th:attr="aria-current=${activeMenu == 'reservations' ? 'page' : null}">예약
+					관리</a>
+				<a th:href="@{/customers}" th:attr="aria-current=${activeMenu == 'customers' ? 'page' : null}">고객 관리</a>
+				<a th:href="@{/memberships}" th:attr="aria-current=${activeMenu == 'memberships' ? 'page' : null}">회원권
+					관리</a>
+				<a th:href="@{/payments}" th:attr="aria-current=${activeMenu == 'payments' ? 'page' : null}">결제 관리</a>
+				<a th:if="${admin}" th:href="@{/sales}"
+					th:attr="aria-current=${activeMenu == 'sales' ? 'page' : null}">매출 관리</a>
+				<a th:if="${admin}" th:href="@{/settings}"
+					th:attr="aria-current=${activeMenu == 'settings' ? 'page' : null}">환경 설정</a>
+			</nav>
+			<form id="logout-form" method="post" th:action="@{/api/auth/logout}">
+				<button class="button button--secondary" type="submit">로그아웃</button>
+			</form>
+			<p id="auth-message" role="alert"></p>
+		</div>
 	</header>
 </body>
 

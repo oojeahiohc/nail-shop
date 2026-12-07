@@ -1,134 +1,133 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="_csrf" th:content="${_csrf.token}">
-	<meta name="_csrf_header" th:content="${_csrf.headerName}">
-	<title>결제 관리 - Nail Shop</title>
-	<script src="/js/auth.js" defer></script>
-	<script src="/js/payment.js" defer></script>
-</head>
-
-<body>
-	<header th:replace="~{fragments/header :: header}"></header>
-
-	<main id="payment-list-page">
-		<h1>결제 관리</h1>
-
-		<section>
-			<h2>고객 선택</h2>
-
-			<form id="payment-customer-search">
-				<label for="payment-customer-q">고객 이름 또는 전화번호</label>
-				<input id="payment-customer-q" name="q" type="search">
-				<button type="submit">검색</button>
-			</form>
-
-			<p id="payment-selected-customer">전체 고객</p>
-			<a href="/payments">전체 결제 보기</a>
-			<ul id="payment-customer-results"></ul>
-			<p id="payment-customer-message" role="status"></p>
-
-			<nav aria-label="고객 검색 페이지">
-				<button id="payment-customer-prev" type="button" disabled>이전</button>
-				<span id="payment-customer-page"></span>
-				<button id="payment-customer-next" type="button" disabled>다음</button>
-			</nav>
-		</section>
-
-		<section id="payment-history" hidden>
-			<h2>결제 이력</h2>
-
-			<table>
-				<caption>시술 결제 기록</caption>
-				<thead>
-					<tr>
-						<th scope="col">결제 시각</th>
-						<th scope="col">고객</th>
-						<th scope="col">회차</th>
-						<th scope="col">최종 금액</th>
-						<th scope="col">상태</th>
-						<th scope="col">취소액</th>
-						<th scope="col">상세</th>
-					</tr>
-				</thead>
-				<tbody id="payment-history-list"></tbody>
-			</table>
-
-			<p id="payment-history-message" role="status"></p>
-
-			<nav aria-label="결제 이력 페이지">
-				<button id="payment-history-prev" type="button" disabled>이전</button>
-				<span id="payment-history-page"></span>
-				<button id="payment-history-next" type="button" disabled>다음</button>
-			</nav>
-
-			<section id="payment-detail" hidden>
-				<h3>선택 결제 상세</h3>
-				<p><a id="payment-reservation-link">예약 상세</a></p>
-				<dl id="payment-info"></dl>
-
-				<h4>결제 수단별 금액</h4>
-				<ul id="payment-method-list"></ul>
-
-				<h4>결제 당시 시술</h4>
-
-				<table>
-					<caption>시술별 할인 및 회원권 배분액</caption>
-					<thead>
-						<tr>
-							<th scope="col">시술명</th>
-							<th scope="col">가격</th>
-							<th scope="col">할인</th>
-							<th scope="col">회원권 배분액</th>
-							<th scope="col">순금액</th>
-						</tr>
-					</thead>
-					<tbody id="payment-item-list"></tbody>
-				</table>
-
-				<section id="payment-cancel-section" hidden>
-					<h4>실제 수납액 전체 취소</h4>
-
-					<p>
-						취소 대상 금액:
-						<output id="payment-cancel-amount">-</output>
-					</p>
-					<p>
-						유지할 회원권 차감액:
-						<output id="payment-cancel-retained">-</output>
-					</p>
-
-					<form id="payment-cancel-form" hidden>
-						<fieldset id="payment-cancel-fields">
-							<legend>취소 정보</legend>
-
-							<p>현금, 카드, 계좌이체의 실제 환불 처리 후 기록 저장.
-								회원권 차감액은 복구하지 않음.</p>
-
-							<p>
-								<label for="payment-cancel-reason">취소 사유</label>
-								<textarea id="payment-cancel-reason" name="cancel_reason" maxlength="500"
-									required></textarea>
-							</p>
-
-							<button type="submit">전체 취소 기록 저장</button>
-						</fieldset>
-					</form>
-
-					<p id="payment-cancel-message" role="status"></p>
-
-					<button id="payment-cancel-reload" type="button" hidden>
-						최신 결제 정보 다시 조회
-					</button>
-
-					<p><a id="payment-repay-link" hidden>예약 상세에서 재결제</a></p>
-				</section>
-			</section>
-		</section>
-	</main>
-</body>
-
+<html lang="ko" th:with="activeMenu='payments'" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <meta name="_csrf" th:content="${_csrf.token}"/>
+        <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+        <title>결제 관리 - Nail Shop</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect"/>
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+        <link href="/css/common.css" rel="stylesheet" th:href="@{/css/common.css}"/>
+        <link href="/css/pages/payment.css" rel="stylesheet" th:href="@{/css/pages/payment.css}"/>
+        <script defer="" src="/js/auth.js"></script>
+        <script defer="" src="/js/payment.js"></script>
+    </head>
+    <body class="app-layout">
+        <header th:replace="~{fragments/header :: header}"></header>
+        <main class="page" id="payment-list-page">
+            <div class="container management-page payment-page">
+                <div class="page-heading">
+                    <h1>결제 관리</h1>
+                </div>
+                <section class="panel">
+                    <h2>고객 선택</h2>
+                    <form class="filter-form" id="payment-customer-search">
+                        <div class="filter-field">
+                            <label for="payment-customer-q">고객 이름 또는 전화번호</label>
+                            <input class="form-control" id="payment-customer-q" name="q" type="search"/>
+                        </div>
+                        <button class="button button--primary" type="submit">검색</button>
+                    </form>
+                    <p class="selection-summary" id="payment-selected-customer">
+                        전체 고객
+                    </p>
+                    <a class="button button--secondary" href="/payments">전체 결제 보기</a>
+                    <ul class="result-list" id="payment-customer-results" role="list"></ul>
+                    <p class="status-message" id="payment-customer-message" role="status"></p>
+                    <nav aria-label="고객 검색 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="payment-customer-prev" type="button">이전</button>
+                        <span id="payment-customer-page"></span>
+                        <button class="button button--secondary" disabled="" id="payment-customer-next" type="button">다음</button>
+                    </nav>
+                </section>
+                <section class="panel" hidden="" id="payment-history">
+                    <h2>결제 이력</h2>
+                    <div aria-label="시술 결제 기록" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">시술 결제 기록</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">결제 시각</th>
+                                    <th scope="col">고객</th>
+                                    <th scope="col">회차</th>
+                                    <th scope="col">최종 금액</th>
+                                    <th scope="col">상태</th>
+                                    <th scope="col">취소액</th>
+                                    <th scope="col">상세</th>
+                                </tr>
+                            </thead>
+                            <tbody id="payment-history-list"></tbody>
+                        </table>
+                    </div>
+                    <p class="status-message" id="payment-history-message" role="status"></p>
+                    <nav aria-label="결제 이력 페이지" class="pagination">
+                        <button class="button button--secondary" disabled="" id="payment-history-prev" type="button">이전</button>
+                        <span id="payment-history-page"></span>
+                        <button class="button button--secondary" disabled="" id="payment-history-next" type="button">다음</button>
+                    </nav>
+                    <section class="subpanel" hidden="" id="payment-detail">
+                        <h3>선택 결제 상세</h3>
+                        <p>
+                            <a id="payment-reservation-link">예약 상세</a>
+                        </p>
+                        <dl class="summary-grid" id="payment-info"></dl>
+                        <h4>결제 수단별 금액</h4>
+                        <ul class="item-list" id="payment-method-list" role="list"></ul>
+                        <h4>결제 당시 시술</h4>
+                        <div aria-label="시술별 할인 및 회원권 배분액" class="table-scroll" role="region" tabindex="0">
+                            <table class="data-table">
+                                <caption class="visually-hidden">시술별 할인 및 회원권 배분액</caption>
+                                <thead>
+                                    <tr>
+                                        <th scope="col">시술명</th>
+                                        <th scope="col">가격</th>
+                                        <th scope="col">할인</th>
+                                        <th scope="col">회원권 배분액</th>
+                                        <th scope="col">순금액</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="payment-item-list"></tbody>
+                            </table>
+                        </div>
+                        <section class="subpanel" hidden="" id="payment-cancel-section">
+                            <h4>실제 수납액 전체 취소</h4>
+                            <p>
+                                취소 대상 금액:
+                                <output id="payment-cancel-amount">
+                                    -
+                                </output>
+                            </p>
+                            <p>
+                                유지할 회원권 차감액:
+                                <output id="payment-cancel-retained">
+                                    -
+                                </output>
+                            </p>
+                            <form class="form-stack" hidden="" id="payment-cancel-form">
+                                <fieldset class="form-group" id="payment-cancel-fields">
+                                    <legend>취소 정보</legend>
+                                    <p>
+                                        현금, 카드, 계좌이체의 실제 환불 처리 후 기록 저장.
+								회원권 차감액은 복구하지 않음.
+                                    </p>
+                                    <p class="form-field">
+                                        <label for="payment-cancel-reason">취소 사유</label>
+                                        <textarea class="form-control" id="payment-cancel-reason" maxlength="500" name="cancel_reason" required=""></textarea>
+                                    </p>
+                                    <button class="button button--danger" type="submit">전체 취소 기록 저장</button>
+                                </fieldset>
+                            </form>
+                            <p class="status-message" id="payment-cancel-message" role="status"></p>
+                            <button class="button button--secondary" hidden="" id="payment-cancel-reload" type="button">최신 결제 정보 다시 조회</button>
+                            <p>
+                                <a hidden="" id="payment-repay-link">예약 상세에서 재결제</a>
+                            </p>
+                        </section>
+                    </section>
+                </section>
+            </div>
+        </main>
+    </body>
 </html>

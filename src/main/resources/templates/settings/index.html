@@ -1,144 +1,163 @@
 <!DOCTYPE html>
-<html lang="ko" xmlns:th="http://www.thymeleaf.org">
-
-<head>
-	<meta charset="UTF-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<meta name="_csrf" th:content="${_csrf.token}">
-	<meta name="_csrf_header" th:content="${_csrf.headerName}">
-	<title>환경 설정 - Nail Shop</title>
-	<script src="/js/auth.js" defer></script>
-	<script src="/js/settings.js" defer></script>
-</head>
-
-<body>
-	<header th:replace="~{fragments/header :: header}"></header>
-	<main>
-		<h1>환경 설정</h1>
-		<section data-catalog="/api/services" data-extra="duration_minutes">
-			<h2>시술 항목 관리</h2>
-			<table>
-				<caption>시술 항목 관리 목록</caption>
-				<thead>
-					<tr>
-						<th scope="col">시술명</th>
-						<th scope="col">가격(원)</th>
-						<th scope="col">소요 시간(분)</th>
-						<th scope="col">동작</th>
-					</tr>
-				</thead>
-				<tbody></tbody>
-			</table>
-			<form>
-				<fieldset>
-					<legend>신규 등록</legend>
-					<input type="hidden" name="id">
-					<p>
-						<label for="service-name">시술명</label>
-						<input id="service-name" name="name" maxlength="100" required>
-					</p>
-					<p>
-						<label for="service-price">가격(원)</label>
-						<input id="service-price" name="price" type="number" min="0" max="9007199254740991" step="1"
-							required>
-					</p>
-					<p>
-						<label for="service-extra">소요 시간(분)</label>
-						<input id="service-extra" name="duration_minutes" type="number" min="1" max="2147483647"
-							step="1" required>
-					</p>
-					<button type="submit">저장</button>
-					<button type="button" data-reset>신규 등록</button>
-				</fieldset>
-			</form>
-			<p role="status"></p>
-		</section>
-
-		<section data-catalog="/api/membership-products" data-extra="bonus_amount">
-			<h2>회원권 상품 관리</h2>
-			<table>
-				<caption>회원권 상품 관리 목록</caption>
-				<thead>
-					<tr>
-						<th scope="col">상품명</th>
-						<th scope="col">판매 금액(원)</th>
-						<th scope="col">기본 추가 적립액(원)</th>
-						<th scope="col">동작</th>
-					</tr>
-				</thead>
-				<tbody></tbody>
-			</table>
-			<form>
-				<fieldset>
-					<legend>신규 등록</legend>
-					<input type="hidden" name="id">
-					<p>
-						<label for="product-name">상품명</label>
-						<input id="product-name" name="name" maxlength="100" required>
-					</p>
-					<p>
-						<label for="product-price">판매 금액(원)</label>
-						<input id="product-price" name="price" type="number" min="1" max="9007199254740991" step="1"
-							required>
-					</p>
-					<p>
-						<label for="product-extra">기본 추가 적립액(원)</label>
-						<input id="product-extra" name="bonus_amount" type="number" min="0" max="9007199254740991"
-							step="1" required>
-					</p>
-					<button type="submit">저장</button>
-					<button type="button" data-reset>신규 등록</button>
-				</fieldset>
-			</form>
-			<p role="status"></p>
-		</section>
-		<section>
-			<h2>사용자 계정 관리</h2>
-			<table>
-				<caption>사용자 계정 목록</caption>
-				<thead>
-					<tr>
-						<th scope="col">아이디</th>
-						<th scope="col">이름</th>
-						<th scope="col">권한</th>
-						<th scope="col">동작</th>
-					</tr>
-				</thead>
-				<tbody id="user-list"></tbody>
-			</table>
-
-			<form id="user-form">
-				<fieldset>
-					<legend id="user-form-title">신규 등록</legend>
-					<input type="hidden" name="id">
-					<p>
-						<label for="account-username">아이디</label>
-						<input id="account-username" name="username" maxlength="50" autocomplete="off" required>
-					</p>
-					<p>
-						<label for="account-name">이름</label>
-						<input id="account-name" name="name" maxlength="50" required>
-					</p>
-					<p>
-						<label for="account-role">권한</label>
-						<select id="account-role" name="role" required>
-							<option value="STAFF">직원</option>
-							<option value="ADMIN">관리자</option>
-						</select>
-					</p>
-					<p>
-						<label for="account-password">비밀번호</label>
-						<input id="account-password" name="password" type="password" autocomplete="new-password"
-							aria-describedby="password-help" required>
-						<small id="password-help">수정 시 비워두면 기존 비밀번호 유지</small>
-					</p>
-					<button type="submit">저장</button>
-					<button type="button" id="user-reset">신규 등록</button>
-				</fieldset>
-			</form>
-			<p id="user-message" role="status"></p>
-		</section>
-	</main>
-</body>
-
+<html lang="ko" th:with="activeMenu='settings'" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+        <meta name="_csrf" th:content="${_csrf.token}"/>
+        <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+        <title>환경 설정 - Nail Shop</title>
+        <link href="https://fonts.googleapis.com" rel="preconnect"/>
+        <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+        <link href="/css/common.css" rel="stylesheet" th:href="@{/css/common.css}"/>
+        <link href="/css/pages/settings.css" rel="stylesheet" th:href="@{/css/pages/settings.css}"/>
+        <script defer="" src="/js/auth.js"></script>
+        <script defer="" src="/js/settings.js"></script>
+    </head>
+    <body class="app-layout">
+        <header th:replace="~{fragments/header :: header}"></header>
+        <main class="page">
+            <div class="container management-page settings-page">
+                <div class="page-heading">
+                    <h1>환경 설정</h1>
+                </div>
+                <section class="panel" data-catalog="/api/services" data-extra="duration_minutes">
+                    <h2>시술 항목 관리</h2>
+                    <div aria-label="시술 항목 관리 목록" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">시술 항목 관리 목록</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">시술명</th>
+                                    <th scope="col">가격(원)</th>
+                                    <th scope="col">소요 시간(분)</th>
+                                    <th scope="col">동작</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <form class="form-stack">
+                        <fieldset class="form-group">
+                            <legend>신규 등록</legend>
+                            <input name="id" type="hidden"/>
+                            <div class="field-grid field-grid--three">
+                                <p class="form-field">
+                                    <label for="service-name">시술명</label>
+                                    <input class="form-control" id="service-name" maxlength="100" name="name" required=""/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="service-price">가격(원)</label>
+                                    <input class="form-control" id="service-price" max="9007199254740991" min="0" name="price" required="" step="1" type="number"/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="service-extra">소요 시간(분)</label>
+                                    <input class="form-control" id="service-extra" max="2147483647" min="1" name="duration_minutes" required="" step="1" type="number"/>
+                                </p>
+                            </div>
+                            <div class="action-row">
+                                <button class="button button--primary" type="submit">저장</button>
+                                <button class="button button--secondary" data-reset="" type="button">신규 등록</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <p class="status-message" role="status"></p>
+                </section>
+                <section class="panel" data-catalog="/api/membership-products" data-extra="bonus_amount">
+                    <h2>회원권 상품 관리</h2>
+                    <div aria-label="회원권 상품 관리 목록" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">회원권 상품 관리 목록</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">상품명</th>
+                                    <th scope="col">판매 금액(원)</th>
+                                    <th scope="col">기본 추가 적립액(원)</th>
+                                    <th scope="col">동작</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <form class="form-stack">
+                        <fieldset class="form-group">
+                            <legend>신규 등록</legend>
+                            <input name="id" type="hidden"/>
+                            <div class="field-grid field-grid--three">
+                                <p class="form-field">
+                                    <label for="product-name">상품명</label>
+                                    <input class="form-control" id="product-name" maxlength="100" name="name" required=""/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="product-price">판매 금액(원)</label>
+                                    <input class="form-control" id="product-price" max="9007199254740991" min="1" name="price" required="" step="1" type="number"/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="product-extra">기본 추가 적립액(원)</label>
+                                    <input class="form-control" id="product-extra" max="9007199254740991" min="0" name="bonus_amount" required="" step="1" type="number"/>
+                                </p>
+                            </div>
+                            <div class="action-row">
+                                <button class="button button--primary" type="submit">저장</button>
+                                <button class="button button--secondary" data-reset="" type="button">신규 등록</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <p class="status-message" role="status"></p>
+                </section>
+                <section class="panel">
+                    <h2>사용자 계정 관리</h2>
+                    <div aria-label="사용자 계정 목록" class="table-scroll" role="region" tabindex="0">
+                        <table class="data-table">
+                            <caption class="visually-hidden">사용자 계정 목록</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">아이디</th>
+                                    <th scope="col">이름</th>
+                                    <th scope="col">권한</th>
+                                    <th scope="col">동작</th>
+                                </tr>
+                            </thead>
+                            <tbody id="user-list"></tbody>
+                        </table>
+                    </div>
+                    <form class="form-stack" id="user-form">
+                        <fieldset class="form-group">
+                            <legend id="user-form-title">신규 등록</legend>
+                            <input name="id" type="hidden"/>
+                            <div class="field-grid field-grid--three">
+                                <p class="form-field">
+                                    <label for="account-username">아이디</label>
+                                    <input autocomplete="off" class="form-control" id="account-username" maxlength="50" name="username" required=""/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="account-name">이름</label>
+                                    <input class="form-control" id="account-name" maxlength="50" name="name" required=""/>
+                                </p>
+                                <p class="form-field">
+                                    <label for="account-role">권한</label>
+                                    <select class="form-control" id="account-role" name="role" required="">
+                                        <option value="STAFF">직원</option>
+                                        <option value="ADMIN">관리자</option>
+                                    </select>
+                                </p>
+                            </div>
+                            <p class="form-field">
+                                <label for="account-password">비밀번호</label>
+                                <input aria-describedby="password-help" autocomplete="new-password" class="form-control" id="account-password" name="password" required="" type="password"/>
+                                <small id="password-help">
+                                    수정 시 비워두면 기존 비밀번호 유지
+                                </small>
+                            </p>
+                            <div class="action-row">
+                                <button class="button button--primary" type="submit">저장</button>
+                                <button class="button button--secondary" id="user-reset" type="button">신규 등록</button>
+                            </div>
+                        </fieldset>
+                    </form>
+                    <p class="status-message" id="user-message" role="status"></p>
+                </section>
+            </div>
+        </main>
+    </body>
 </html>

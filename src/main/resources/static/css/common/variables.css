@@ -1,0 +1,50 @@
+/* Spacing, responsive layout, typography, colors */
+:root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 16px;
+    --space-4: 24px;
+    --space-5: 32px;
+    --space-6: 64px;
+
+    /* 중단점별 공통 여백 */
+    --page-inline: var(--space-3);
+    --page-block: var(--space-4);
+    --section-space: var(--space-3);
+
+    /* Typography */
+    --font-size-sm: 0.875rem;
+    --font-size-base: 1rem;
+    --font-size-lg: 1.25rem;
+    --font-size-xl: 1.5rem;
+    --font-size-2xl: 2rem;
+    --font-weight-regular: 400;
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* Dusty Rose */
+    --color-page: #f7f6f6;
+    --color-surface: #fff;
+    --color-text: #29272a;
+    --color-primary: #8b5065;
+    --color-border: #949494;
+
+    /* 공통 컴포넌트 규격 */
+    --radius: 6px;
+    --control-min-height: 44px;
+}
+
+@media (min-width: 768px) {
+    :root {
+        --page-inline: var(--space-4);
+        --page-block: var(--space-5);
+        --section-space: var(--space-4);
+    }
+}
+
+@media (min-width: 1024px) {
+    :root {
+        --page-inline: var(--space-5);
+    }
+}

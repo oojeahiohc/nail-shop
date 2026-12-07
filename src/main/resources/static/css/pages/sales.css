@@ -1,0 +1,4 @@
+/* 매출: 집계 요약과 차트. 표는 JS의 원래 집계값을 유지 */
+.sales-page .summary-grid dd { font-size: var(--font-size-lg); color: var(--color-text); }
+.chart-container { position: relative; min-width: 0; width: 100%; }
+.chart-container canvas { max-width: 100%; }
