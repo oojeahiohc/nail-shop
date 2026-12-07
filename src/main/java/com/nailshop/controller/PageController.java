@@ -90,4 +90,10 @@ public class PageController {
         model.addAttribute("admin", "ADMIN".equals(user.getRole()));
         return "payment/list";
     }
+    
+    @GetMapping("/sales")
+    public String sales(@AuthenticationPrincipal AccountPrincipal user, Model model) {
+        model.addAttribute("admin", "ADMIN".equals(user.getRole()));
+        return "sales/index";
+    }
 }

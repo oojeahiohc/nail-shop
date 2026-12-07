@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="_csrf" th:content="${_csrf.token}">
+	<meta name="_csrf_header" th:content="${_csrf.headerName}">
+	<title>매출 관리 - Nail Shop</title>
+	<script src="/js/auth.js" defer></script>
+	<script src="/js/sales.js" defer></script>
+</head>
+
+<body>
+	<header th:replace="~{fragments/header :: header}"></header>
+
+	<main>
+		<h1>매출 관리</h1>
+
+		<form id="sales-form">
+			<label for="sales-start">시작일</label>
+			<input id="sales-start" name="start" type="date" required>
+			<label for="sales-end">종료일(포함)</label>
+			<input id="sales-end" name="end" type="date" required>
+			<label for="sales-period">집계 단위</label>
+			<select id="sales-period" name="period">
+				<option value="DAY">일별</option>
+				<option value="MONTH">월별</option>
+			</select>
+			<button type="submit">조회</button>
+		</form>
+
+		<p id="sales-message" role="status"></p>
+
+		<div id="sales-report" hidden>
+			<section>
+				<h2>기간 합계</h2>
+				<dl>
+					<dt>실제 수납 매출</dt>
+					<dd id="net-receipts"></dd>
+					<dt>시술 실적</dt>
+					<dd id="treatment-amount"></dd>
+					<dt>시술 수납</dt>
+					<dd id="service-receipts"></dd>
+					<dt>회원권 수납</dt>
+					<dd id="membership-receipts"></dd>
+					<dt>시술 취소</dt>
+					<dd id="service-cancellations"></dd>
+					<dt>회원권 환불</dt>
+					<dd id="membership-refunds"></dd>
+				</dl>
+			</section>
+
+			<section>
+				<h2>기간별 추이</h2>
+				<table>
+					<caption>발생일 기준 매출 및 시술 실적</caption>
+					<thead>
+						<tr>
+							<th scope="col">기간</th>
+							<th scope="col">시술 수납</th>
+							<th scope="col">회원권 수납</th>
+							<th scope="col">시술 취소</th>
+							<th scope="col">회원권 환불</th>
+							<th scope="col">실제 수납 매출</th>
+							<th scope="col">시술 실적</th>
+						</tr>
+					</thead>
+					<tbody id="sales-trends"></tbody>
+				</table>
+				<p id="sales-trends-empty" hidden>해당 기간에 거래 내역이 없습니다.</p>
+			</section>
+
+			<section>
+				<h2>시술별 실적</h2>
+				<table>
+					<caption>할인 및 결제 취소를 반영한 시술별 실적</caption>
+					<thead>
+						<tr>
+							<th scope="col">시술명</th>
+							<th scope="col">시술 실적</th>
+						</tr>
+					</thead>
+					<tbody id="sales-services"></tbody>
+				</table>
+				<p id="sales-services-empty" hidden>해당 기간에 시술 내역이 없습니다.</p>
+			</section>
+
+			<section>
+				<h2>결제 수단별 집계</h2>
+				<table>
+					<caption>결제 수단별 실제 수납 매출 및 시술 실적</caption>
+					<thead>
+						<tr>
+							<th scope="col">결제 수단</th>
+							<th scope="col">실제 수납 매출</th>
+							<th scope="col">시술 실적</th>
+						</tr>
+					</thead>
+					<tbody id="sales-methods"></tbody>
+				</table>
+			</section>
+		</div>
+	</main>
+</body>
+
+</html>
