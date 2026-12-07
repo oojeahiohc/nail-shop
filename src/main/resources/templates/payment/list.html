@@ -13,19 +13,24 @@
 
 <body>
 	<header th:replace="~{fragments/header :: header}"></header>
+
 	<main id="payment-list-page">
 		<h1>결제 관리</h1>
+
 		<section>
 			<h2>고객 선택</h2>
+
 			<form id="payment-customer-search">
 				<label for="payment-customer-q">고객 이름 또는 전화번호</label>
 				<input id="payment-customer-q" name="q" type="search">
 				<button type="submit">검색</button>
 			</form>
+
 			<p id="payment-selected-customer">전체 고객</p>
 			<a href="/payments">전체 결제 보기</a>
 			<ul id="payment-customer-results"></ul>
 			<p id="payment-customer-message" role="status"></p>
+
 			<nav aria-label="고객 검색 페이지">
 				<button id="payment-customer-prev" type="button" disabled>이전</button>
 				<span id="payment-customer-page"></span>
@@ -35,6 +40,7 @@
 
 		<section id="payment-history" hidden>
 			<h2>결제 이력</h2>
+
 			<table>
 				<caption>시술 결제 기록</caption>
 				<thead>
@@ -50,19 +56,25 @@
 				</thead>
 				<tbody id="payment-history-list"></tbody>
 			</table>
+
 			<p id="payment-history-message" role="status"></p>
+
 			<nav aria-label="결제 이력 페이지">
 				<button id="payment-history-prev" type="button" disabled>이전</button>
 				<span id="payment-history-page"></span>
 				<button id="payment-history-next" type="button" disabled>다음</button>
 			</nav>
+
 			<section id="payment-detail" hidden>
 				<h3>선택 결제 상세</h3>
 				<p><a id="payment-reservation-link">예약 상세</a></p>
 				<dl id="payment-info"></dl>
+
 				<h4>결제 수단별 금액</h4>
 				<ul id="payment-method-list"></ul>
+
 				<h4>결제 당시 시술</h4>
+
 				<table>
 					<caption>시술별 할인 및 회원권 배분액</caption>
 					<thead>
@@ -76,6 +88,44 @@
 					</thead>
 					<tbody id="payment-item-list"></tbody>
 				</table>
+
+				<section id="payment-cancel-section" hidden>
+					<h4>실제 수납액 전체 취소</h4>
+
+					<p>
+						취소 대상 금액:
+						<output id="payment-cancel-amount">-</output>
+					</p>
+					<p>
+						유지할 회원권 차감액:
+						<output id="payment-cancel-retained">-</output>
+					</p>
+
+					<form id="payment-cancel-form" hidden>
+						<fieldset id="payment-cancel-fields">
+							<legend>취소 정보</legend>
+
+							<p>현금, 카드, 계좌이체의 실제 환불 처리 후 기록 저장.
+								회원권 차감액은 복구하지 않음.</p>
+
+							<p>
+								<label for="payment-cancel-reason">취소 사유</label>
+								<textarea id="payment-cancel-reason" name="cancel_reason" maxlength="500"
+									required></textarea>
+							</p>
+
+							<button type="submit">전체 취소 기록 저장</button>
+						</fieldset>
+					</form>
+
+					<p id="payment-cancel-message" role="status"></p>
+
+					<button id="payment-cancel-reload" type="button" hidden>
+						최신 결제 정보 다시 조회
+					</button>
+
+					<p><a id="payment-repay-link" hidden>예약 상세에서 재결제</a></p>
+				</section>
 			</section>
 		</section>
 	</main>
