@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import com.nailshop.dto.payment.PaymentCancelRequest;
+import com.nailshop.dto.payment.PaymentCancelResult;
 
 @RestController
 public class PaymentController {
@@ -40,5 +42,13 @@ public class PaymentController {
             @AuthenticationPrincipal AccountPrincipal user) {
         return ResponseEntity.status(201)
                 .body(paymentService.register(reservationId, request, user.getId()));
+    }
+    // 최신 결제의 실제 수납액 전체 취소 기록
+    @PostMapping("/api/payments/{payment_id}/cancel")
+    public PaymentCancelResult cancel(
+            @PathVariable("payment_id") Long paymentId,
+            @Valid @RequestBody PaymentCancelRequest request,
+            @AuthenticationPrincipal AccountPrincipal user) {
+        return paymentService.cancel(paymentId, request, user.getId());
     }
 }
