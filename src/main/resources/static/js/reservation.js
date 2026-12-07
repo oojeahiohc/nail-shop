@@ -420,6 +420,7 @@
                 $('#reservation-info').hidden = false;
             }
 
+            // 예약 변경 중 실제 시술 및 결제 입력 제한
             function setBusy(value) {
                 busy = value;
                 for (const button of actionButtons) button.disabled = value;
@@ -489,6 +490,7 @@
 
                 try {
                     await send(url + '/status', 'PATCH', { status: value });
+
                     // 상태 변경 성공 후 최신 화면 재조회
                     location.reload();
                 } catch (error) {
@@ -514,6 +516,7 @@
             let actualBusy = false;
             let photoBusy = false;
 
+            // 최초 결제 전 또는 결제 취소 후 실제 시술 수정 허용
             function canEditActual(item) {
                 return (item.status === 'BOOKED' && item.payment_status === 'UNPAID')
                     || (item.status === 'COMPLETED' && item.payment_status === 'REFUNDED');
@@ -825,22 +828,32 @@
                 }
             }
 
+            // 최초 결제 및 재결제
             const paymentForm = $('#payment-form');
             const paymentFields = $('#payment-fields');
             const paymentMessage = $('#payment-message');
             const paymentCodes = ['CASH', 'CARD', 'TRANSFER', 'MEMBERSHIP'];
+
             let paymentBusy = false;
+            let paymentNeedsReload = false;
             let pendingPayment = null;
 
+            // 최초 결제 또는 최신 결제가 취소된 예약의 재결제만 허용
             function canRegisterPayment() {
-                return current?.status === 'BOOKED'
-                    && current.payment_status === 'UNPAID'
-                    && current.actual_items.length > 0;
+                if (!current || !current.actual_items.length) return false;
+
+                return (current.status === 'BOOKED'
+                        && current.payment_status === 'UNPAID'
+                        && !current.latest_payment)
+                    || (current.status === 'COMPLETED'
+                        && current.payment_status === 'REFUNDED'
+                        && current.latest_payment?.status === 'REFUNDED');
             }
 
-            // 화면의 미저장 실제 시술과 서버에서 저장된 시술 구분
+            // 화면에서 수정한 실제 시술이 서버에 저장되었는지 비교
             function actualSaved() {
                 const stored = current.actual_items;
+
                 return actualItems.length === stored.length
                     && actualItems.every((item, index) => {
                         const saved = stored[index];
@@ -850,6 +863,7 @@
                     });
             }
 
+            // 할인액 및 기존 회원권 차감액을 반영한 신규 결제액 검증
             function readPayment() {
                 const values = paymentForm.elements;
                 const discount = values.discount_amount.value === ''
@@ -861,46 +875,85 @@
                 }));
 
                 const subtotal = current.subtotal_amount;
-                const methodTotal = methods.reduce((sum, item) => sum + item.amount, 0);
+                const retained = current.retained_membership_amount;
                 const total = subtotal - discount;
+                const newAmount = total - retained;
+                const methodTotal = methods.reduce((sum, item) => sum + item.amount, 0);
 
-                const valid = Number.isSafeInteger(subtotal)
-                    && Number.isSafeInteger(discount) && discount >= 0 && discount <= subtotal
-                    && methods.every(item => Number.isSafeInteger(item.amount) && item.amount >= 0)
-                    && Number.isSafeInteger(methodTotal) && methodTotal === total;
+                let error = '';
 
-                return { discount, methods, total, methodTotal, valid };
+                if (!Number.isSafeInteger(subtotal) || subtotal < 0
+                        || !Number.isSafeInteger(retained) || retained < 0
+                        || !Number.isSafeInteger(discount) || discount < 0 || discount > subtotal) {
+                    error = '시술 합계와 할인액을 확인해 주세요.';
+                } else if (newAmount < 0) {
+                    error = '최종 결제액은 기존 회원권 차감 유지액보다 작을 수 없습니다.';
+                } else if (!methods.every(item => Number.isSafeInteger(item.amount)
+                        && item.amount >= 0) || !Number.isSafeInteger(methodTotal)) {
+                    error = '결제 수단별 금액은 0원 이상의 정수로 입력해 주세요.';
+                } else if (methodTotal !== newAmount) {
+                    error = '수단별 금액 합계가 이번에 결제할 금액과 일치해야 합니다.';
+                } else if (methods.find(item => item.method === 'MEMBERSHIP').amount
+                        > current.customer.available_balance) {
+                    error = '조회한 회원권 잔액을 초과했습니다. 최신 잔액을 확인해 주세요.';
+                }
+
+                return { discount, methods, total, newAmount, methodTotal, error };
             }
 
-            // 최종 결제액과 입력한 수단별 합계를 즉시 표시
+            // 기존 회원권 차감액을 제외한 신규 결제액 및 버튼 상태 갱신
             function renderPaymentTotal() {
                 if (!current) return;
 
                 const data = readPayment();
+                const allowed = canRegisterPayment();
+                const saved = actualSaved();
+
                 $('#payment-subtotal').textContent = money(current.subtotal_amount);
                 $('#payment-balance').textContent = money(current.customer.available_balance);
+                $('#payment-retained').textContent = money(current.retained_membership_amount);
+
                 $('#payment-total').textContent = Number.isSafeInteger(data.total)
                     && data.total >= 0 ? money(data.total) : '-';
+
+                $('#payment-new-amount').textContent = Number.isSafeInteger(data.newAmount)
+                    && data.newAmount >= 0 ? money(data.newAmount) : '-';
+
                 $('#payment-method-total').textContent = Number.isSafeInteger(data.methodTotal)
                     ? money(data.methodTotal) : '-';
 
-                $('#register-payment').disabled = !canRegisterPayment()
-                    || !actualSaved() || actualBusy || paymentBusy || busy || !data.valid;
+                $('#payment-validation').textContent = allowed && !paymentNeedsReload
+                    ? !saved ? '변경한 실제 시술을 먼저 저장해 주세요.' : data.error
+                    : '';
+
+                paymentFields.disabled = !allowed || actualBusy || paymentBusy
+                    || busy || paymentNeedsReload;
+
+                $('#register-payment').disabled = paymentFields.disabled
+                    || !saved || Boolean(data.error);
+
+                $('#register-payment').textContent = current.payment_status === 'REFUNDED'
+                    ? '재결제 등록' : '결제 등록';
             }
 
-            // 저장된 실제 시술 및 결제 상태에 따라 입력 활성화
+            // 실제 시술 저장 여부와 결제 상태에 따른 입력 영역 갱신
             function renderPayment(reset = false) {
                 if (reset) paymentForm.reset();
 
                 $('#payment-entry').hidden = false;
-                paymentFields.disabled = !canRegisterPayment() || paymentBusy;
 
-                if (!canRegisterPayment()) {
-                    paymentMessage.textContent = current.status === 'BOOKED'
-                        ? '실제 시술을 먼저 저장해 주세요.'
-                        : '현재 상태에서는 최초 결제를 등록할 수 없습니다.';
-                } else {
-                    paymentMessage.textContent = '';
+                if (!paymentNeedsReload) {
+                    if (!canRegisterPayment()) {
+                        const editable = current.status === 'BOOKED'
+                            || (current.status === 'COMPLETED'
+                                && current.payment_status === 'REFUNDED');
+
+                        paymentMessage.textContent = editable && !current.actual_items.length
+                            ? '실제 시술을 먼저 저장해 주세요.'
+                            : '현재 상태에서는 결제를 등록할 수 없습니다.';
+                    } else {
+                        paymentMessage.textContent = '';
+                    }
                 }
 
                 renderPaymentTotal();
@@ -908,16 +961,19 @@
 
             paymentForm.addEventListener('input', renderPaymentTotal);
 
+            // 최신 시술, 결제 및 회원권 잔액 재조회
             $('#reload-payment').addEventListener('click', () => {
-                // 최신 시술, 결제 및 잔액을 다시 확인한 후 직원이 결제 여부 판단
                 if (confirm('저장하지 않은 입력값은 사라집니다. 최신 정보를 조회하시겠습니까?')) {
                     location.reload();
                 }
             });
 
+            // 최초 결제 또는 재결제 기록 저장
             paymentForm.addEventListener('submit', async event => {
                 event.preventDefault();
-                if (paymentBusy || actualBusy || busy || !canRegisterPayment()) return;
+
+                if (paymentBusy || actualBusy || busy || paymentNeedsReload
+                        || !canRegisterPayment()) return;
 
                 if (!actualSaved()) {
                     paymentMessage.textContent = '변경한 실제 시술을 먼저 저장해 주세요.';
@@ -926,15 +982,8 @@
 
                 const data = readPayment();
 
-                if (!data.valid) {
-                    paymentMessage.textContent = '할인액 및 결제 수단별 금액을 확인해 주세요.';
-                    return;
-                }
-
-                const member = data.methods.find(item => item.method === 'MEMBERSHIP').amount;
-                if (member > current.customer.available_balance) {
-                    paymentMessage.textContent = '조회한 회원권 잔액을 초과했습니다. 최신 잔액을 확인해 주세요.';
-                    $('#reload-payment').hidden = false;
+                if (data.error) {
+                    paymentMessage.textContent = data.error;
                     return;
                 }
 
@@ -944,42 +993,45 @@
                     methods: data.methods.filter(item => item.amount > 0)
                 };
 
-                if (!confirm('최종 ' + money(data.total)
-                        + '의 수납 내역을 등록하고 예약을 완료하시겠습니까?')) return;
+                const repayment = current.payment_status === 'REFUNDED';
 
-                // 동일한 내용으로 다시 시도할 때 기존 요청 식별자 재사용
+                if (!confirm('최종 결제액 ' + money(data.total)
+                        + ', 이번 결제액 ' + money(data.newAmount)
+                        + '의 ' + (repayment ? '재결제' : '결제')
+                        + ' 기록을 저장하시겠습니까?')) return;
+
+                // 동일한 입력의 요청에는 같은 요청 식별자 사용
                 const signature = JSON.stringify(body);
+
                 if (!pendingPayment || pendingPayment.signature !== signature) {
                     pendingPayment = { signature, key: crypto.randomUUID() };
                 }
+
                 body.request_key = pendingPayment.key;
 
                 paymentBusy = true;
-                paymentFields.disabled = true;
-                actualFields.disabled = true;
                 setBusy(true);
                 paymentMessage.textContent = '';
 
                 try {
                     await send(url + '/payments', 'POST', body);
 
-                    // 결제 성공 응답 이후 예약, 결제 이력, 고객 잔액 전체 갱신
+                    // 결제 성공 후 예약 상태, 결제 이력 및 고객 잔액 갱신
                     location.reload();
                 } catch (error) {
+                    // 처리 결과 확인 전 중복 수납 및 결제 등록 방지
+                    paymentNeedsReload = error.code !== 'INVALID_INPUT';
+                    paymentBusy = false;
+
                     paymentMessage.textContent = error.message
                         + ' 실제 수납을 다시 처리하기 전에 결제 기록을 확인해 주세요.';
-                    $('#reload-payment').hidden = false;
 
-                    paymentBusy = false;
+                    $('#reload-payment').hidden = false;
                     setBusy(false);
-                    setActualState();
-                    paymentFields.disabled = !canRegisterPayment()
-                        || ['PAYMENT_DATA_CHANGED', 'DUPLICATE_REQUEST', 'INVALID_STATE',
-                            'INSUFFICIENT_BALANCE'].includes(error.code);
-                    renderPaymentTotal();
                 }
             });
 
+            // 예약 상세 화면 초기화
             async function initialize() {
                 const item = await request(url);
                 renderDetail(item);
