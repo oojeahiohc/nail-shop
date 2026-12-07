@@ -88,4 +88,10 @@ public interface ReservationMapper {
     // 최초 결제 완료
     int completePayment(@Param("id") Long id,
             @Param("completedAt") LocalDateTime completedAt);
+    
+    // 예약 완료 상태 및 최초 방문일 유지, 결제 상태만 환불로 변경
+    int markPaymentRefunded(@Param("id") Long id);
+
+    // 최초 완료 시각 유지, 결제 상태만 다시 결제 완료로 변경
+    int completeRepayment(@Param("id") Long id);
 }

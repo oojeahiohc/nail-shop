@@ -55,4 +55,12 @@ public interface PaymentMapper {
             @Param("serviceId") Long serviceId, @Param("serviceName") String serviceName,
             @Param("price") long price, @Param("discount") long discount,
             @Param("membershipShare") long membershipShare);
+    
+    // 취소 요청 결제에 연결된 예약 ID 조회
+    Long findReservationId(@Param("id") Long id);
+
+    // 기존 결제 금액과 수단은 유지하고 취소 정보만 기록
+    int cancel(@Param("id") Long id, @Param("reason") String reason,
+            @Param("cancelledAt") LocalDateTime cancelledAt,
+            @Param("cancelledBy") Long cancelledBy);
 }

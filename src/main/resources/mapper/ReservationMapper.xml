@@ -153,4 +153,18 @@
 		completed_at = #{completedAt}
 		WHERE id = #{id} AND status = 'BOOKED' AND payment_status = 'UNPAID'
 	</update>
+	
+	    <update id="markPaymentRefunded">
+        UPDATE reservations
+        SET payment_status = 'REFUNDED'
+        WHERE id = #{id} AND status = 'COMPLETED'
+          AND payment_status = 'PAID'
+    </update>
+
+    <update id="completeRepayment">
+        UPDATE reservations
+        SET payment_status = 'PAID'
+        WHERE id = #{id} AND status = 'COMPLETED'
+          AND payment_status = 'REFUNDED'
+    </update>
 </mapper>

@@ -90,4 +90,17 @@
         VALUES (#{paymentId}, #{serviceId}, #{serviceName}, #{price},
             #{discount}, #{membershipShare})
     </insert>
+    
+        <select id="findReservationId" resultType="java.lang.Long">
+        SELECT reservation_id FROM payments WHERE id = #{id}
+    </select>
+
+    <update id="cancel">
+        UPDATE payments
+        SET status = 'REFUNDED',
+            cancel_reason = #{reason},
+            cancelled_at = #{cancelledAt},
+            cancelled_by = #{cancelledBy}
+        WHERE id = #{id} AND status = 'PAID'
+    </update>
 </mapper>
