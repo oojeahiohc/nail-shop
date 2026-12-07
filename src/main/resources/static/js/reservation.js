@@ -116,46 +116,149 @@
 
     // 예약 관리 화면
     if ($('#reservation-list-page')) {
-        const calendar = $('#calendar-form');
+        const calendarForm = $('#calendar-form');
         const message = $('#calendar-message');
         const search = $('#reservation-search');
         const historyMessage = $('#reservation-history-message');
+        const staffSelect = $('#calendar-staff');
+        const dateInput = calendarForm.elements.date;
         let keyword = '';
+        let calendarSequence = 0;
 
-        calendar.elements.date.value = shopDateTime().slice(0, 10);
+        dateInput.value = shopDateTime().slice(0, 10);
 
-        async function loadCalendar() {
-            const date = calendar.elements.date.value;
-            if (!date) return;
+        const colors = {
+            '예약': '#1d4ed8',
+            '완료': '#166534',
+            '취소': '#475569',
+            '노쇼': '#991b1b',
+            '환불': '#92400e'
+        };
 
+        // 캘린더에 표시되는 기간 및 담당자 기준으로 실제 예약 조회
+        async function loadEvents(info) {
+            const sequence = ++calendarSequence;
+
+            // 서버는 매장 현지 시각을 시간대 없는 문자열로 처리
             const query = new URLSearchParams({
-                start: date + 'T00:00:00',
-                end: shiftDate(date, 1) + 'T00:00:00'
+                start: info.startStr.slice(0, 19),
+                end: info.endStr.slice(0, 19)
             });
 
-            const staffId = calendar.elements.staff_id.value;
-            if (staffId) query.set('staff_id', staffId);
+            if (staffSelect.value) query.set('staff_id', staffSelect.value);
 
-            const items = await request(endpoint + '/calendar?' + query);
-            renderRows($('#calendar-list'), items);
-            message.textContent = items.length ? '' : '해당 날짜에 예약이 없습니다.';
+            $('#calendar-list').replaceChildren();
+            message.textContent = '일정 조회 중입니다.';
+
+            try {
+                const items = await request(endpoint + '/calendar?' + query);
+
+                // 이전 기간의 늦은 응답으로 현재 표와 메시지가 바뀌는 현상 방지
+                if (sequence !== calendarSequence) return [];
+
+                renderRows($('#calendar-list'), items);
+                message.textContent = items.length
+                    ? '조회 범위 내 예약 ' + items.length + '건'
+                    : '해당 기간에 예약이 없습니다.';
+
+                return items.map(item => {
+                    const state = status(item);
+
+                    return {
+                        id: String(item.id),
+                        title: '[' + state + '] ' + item.customer_name
+                            + ' / ' + item.staff_name
+                            + ' / ' + item.service_names.join(', '),
+                        start: item.start_at,
+                        end: item.end_at,
+                        allDay: false,
+                        url: '/reservations/' + item.id,
+                        backgroundColor: colors[state],
+                        borderColor: colors[state],
+                        textColor: '#ffffff'
+                    };
+                });
+            } catch (error) {
+                if (sequence === calendarSequence) {
+                    message.textContent = error.message;
+                }
+
+                // 조회 실패 시 이전 일정을 현재 조회 결과로 표시하지 않음
+                return [];
+            }
         }
 
-        function refreshCalendar() {
-            loadCalendar().catch(error => message.textContent = error.message);
-        }
+        if (window.FullCalendar) {
+            const calendar = new FullCalendar.Calendar($('#reservation-calendar'), {
+                initialView: 'dayGridMonth',
+                initialDate: dateInput.value,
+                locale: 'ko',
+                firstDay: 1,
 
-        calendar.addEventListener('submit', event => {
-            event.preventDefault();
-            refreshCalendar();
-        });
+                // DB의 매장 현지 시각을 UTC 달력 값으로 표현하여 시각 이동 방지
+                // 실제 UTC 시각으로 변환하지 않고 날짜와 시각 숫자만 사용
+                timeZone: 'UTC',
+                now: () => shopDateTime() + ':00Z',
 
-        for (const [selector, days] of [['#day-prev', -1], ['#day-next', 1]]) {
-            $(selector).addEventListener('click', () => {
-                if (!calendar.elements.date.value) return;
-                calendar.elements.date.value = shiftDate(calendar.elements.date.value, days);
-                refreshCalendar();
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'dayGridMonth,timeGridWeek,timeGridDay'
+                },
+
+                buttonText: {
+                    today: '오늘',
+                    month: '월',
+                    week: '주',
+                    day: '일'
+                },
+
+                eventTimeFormat: {
+                    hour: '2-digit', minute: '2-digit', hour12: false
+                },
+
+                // 일정 변경은 기존 예약 상세 화면에서만 처리
+                editable: false,
+                selectable: false,
+                nowIndicator: true,
+                dayMaxEvents: true,
+                allDaySlot: false,
+                eventDisplay: 'block',
+                lazyFetching: false,
+                events: loadEvents,
+
+                // 달력 이동 시 날짜 입력값 동기화
+                datesSet() {
+                    dateInput.value = calendar.getDate().toISOString().slice(0, 10);
+                }
             });
+
+            calendar.render();
+
+            calendarForm.addEventListener('submit', event => {
+                event.preventDefault();
+
+                if (!dateInput.value) return;
+
+                if (dateInput.value === calendar.getDate().toISOString().slice(0, 10)) {
+                    calendar.refetchEvents();
+                } else {
+                    calendar.gotoDate(dateInput.value);
+                }
+            });
+
+            staffSelect.addEventListener('change', () => {
+                calendar.refetchEvents();
+            });
+
+            loadStaff(staffSelect).catch(error => {
+                $('#calendar-staff-message').textContent = error.message;
+            });
+        } else {
+            message.textContent = '캘린더 파일을 불러오지 못했습니다.';
+            dateInput.disabled = true;
+            staffSelect.disabled = true;
+            calendarForm.querySelector('[type="submit"]').disabled = true;
         }
 
         async function loadHistory(page) {
@@ -176,8 +279,6 @@
             refreshHistory(1);
         });
 
-        loadStaff($('#calendar-staff')).catch(error => message.textContent = error.message);
-        refreshCalendar();
         refreshHistory(1);
     }
 
@@ -843,8 +944,8 @@
                 if (!current || !current.actual_items.length) return false;
 
                 return (current.status === 'BOOKED'
-                        && current.payment_status === 'UNPAID'
-                        && !current.latest_payment)
+                    && current.payment_status === 'UNPAID'
+                    && !current.latest_payment)
                     || (current.status === 'COMPLETED'
                         && current.payment_status === 'REFUNDED'
                         && current.latest_payment?.status === 'REFUNDED');
@@ -883,18 +984,18 @@
                 let error = '';
 
                 if (!Number.isSafeInteger(subtotal) || subtotal < 0
-                        || !Number.isSafeInteger(retained) || retained < 0
-                        || !Number.isSafeInteger(discount) || discount < 0 || discount > subtotal) {
+                    || !Number.isSafeInteger(retained) || retained < 0
+                    || !Number.isSafeInteger(discount) || discount < 0 || discount > subtotal) {
                     error = '시술 합계와 할인액을 확인해 주세요.';
                 } else if (newAmount < 0) {
                     error = '최종 결제액은 기존 회원권 차감 유지액보다 작을 수 없습니다.';
                 } else if (!methods.every(item => Number.isSafeInteger(item.amount)
-                        && item.amount >= 0) || !Number.isSafeInteger(methodTotal)) {
+                    && item.amount >= 0) || !Number.isSafeInteger(methodTotal)) {
                     error = '결제 수단별 금액은 0원 이상의 정수로 입력해 주세요.';
                 } else if (methodTotal !== newAmount) {
                     error = '수단별 금액 합계가 이번에 결제할 금액과 일치해야 합니다.';
                 } else if (methods.find(item => item.method === 'MEMBERSHIP').amount
-                        > current.customer.available_balance) {
+                    > current.customer.available_balance) {
                     error = '조회한 회원권 잔액을 초과했습니다. 최신 잔액을 확인해 주세요.';
                 }
 
@@ -973,7 +1074,7 @@
                 event.preventDefault();
 
                 if (paymentBusy || actualBusy || busy || paymentNeedsReload
-                        || !canRegisterPayment()) return;
+                    || !canRegisterPayment()) return;
 
                 if (!actualSaved()) {
                     paymentMessage.textContent = '변경한 실제 시술을 먼저 저장해 주세요.';
@@ -996,9 +1097,9 @@
                 const repayment = current.payment_status === 'REFUNDED';
 
                 if (!confirm('최종 결제액 ' + money(data.total)
-                        + ', 이번 결제액 ' + money(data.newAmount)
-                        + '의 ' + (repayment ? '재결제' : '결제')
-                        + ' 기록을 저장하시겠습니까?')) return;
+                    + ', 이번 결제액 ' + money(data.newAmount)
+                    + '의 ' + (repayment ? '재결제' : '결제')
+                    + ' 기록을 저장하시겠습니까?')) return;
 
                 // 동일한 입력의 요청에는 같은 요청 식별자 사용
                 const signature = JSON.stringify(body);
