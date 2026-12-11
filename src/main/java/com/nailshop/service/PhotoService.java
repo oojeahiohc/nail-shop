@@ -63,15 +63,18 @@ public class PhotoService {
                 new TransactionSynchronization() {
                     @Override
                     public void afterCompletion(int status) {
-                        if (status == STATUS_ROLLED_BACK) {
-                            try {
-                                storage.delete(key);
-                            } catch (RuntimeException e) {
-                                log.error("롤백 후 사진 정리 실패: provider={}, key={}",
-                                        storage.provider(), key);
-                            }
-                        } else if (status == STATUS_UNKNOWN) {
+                        if (status == STATUS_UNKNOWN) {
                             log.error("사진 등록 커밋 결과 미확인: provider={}, key={}",
+                                    storage.provider(), key);
+                            return;
+                        }
+                        if (status != STATUS_ROLLED_BACK) {
+                            return;
+                        }
+                        try {
+                            storage.delete(key);
+                        } catch (RuntimeException e) {
+                            log.error("롤백 후 사진 정리 실패: provider={}, key={}",
                                     storage.provider(), key);
                         }
                     }

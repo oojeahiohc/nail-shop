@@ -15,7 +15,6 @@ public interface PaymentMapper {
     // 예약의 가장 최근 결제 조회
     Payment findLatest(@Param("reservationId") Long reservationId);
 
-    // 결제 ID로 결제 정보 조회
     Payment findById(@Param("id") Long id);
 
     // 중복 결제 요청 확인
@@ -36,7 +35,6 @@ public interface PaymentMapper {
     // 결제 당시 시술별 상세 정보 조회
     List<PaymentItem> findItems(@Param("paymentId") Long paymentId);
 
-    // 결제 기록 등록
     int insert(@Param("reservationId") Long reservationId,
             @Param("attemptNo") int attemptNo, @Param("subtotal") long subtotal,
             @Param("discount") long discount, @Param("total") long total,
@@ -46,7 +44,6 @@ public interface PaymentMapper {
     // 방금 등록한 결제 ID 조회
     long lastInsertId();
 
-    // 결제 수단별 금액 등록
     int insertMethod(@Param("paymentId") Long paymentId,
             @Param("method") String method, @Param("amount") long amount);
 

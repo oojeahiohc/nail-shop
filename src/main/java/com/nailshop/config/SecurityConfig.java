@@ -26,7 +26,7 @@ import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.session.ConcurrentSessionFilter;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
-// 비밀번호 검증 방식, 인증, 접근 권한, 세션 및 CSFR 보안 설정
+// 비밀번호 검증 방식, 인증, 접근 권한, 세션 및 CSRF 보안 설정
 @Configuration
 public class SecurityConfig {
 

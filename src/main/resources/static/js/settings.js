@@ -1,3 +1,23 @@
+// API 요청 및 응답 처리
+async function requestSettings(url, options = {}) {
+    const response = await fetch(url, options);
+
+    // 로그인 세션 만료 시 로그인 화면으로 이동
+    if (response.status === 401) {
+        location.href = '/login';
+        throw new Error('로그인이 필요합니다.');
+    }
+
+    // API 오류 응답 및 입력값 검증 메시지 처리
+    if (!response.ok) {
+        const error = await response.json();
+        const details = error.field_errors?.map(field => field.message).join(' ');
+        throw new Error(details || error.message || '요청 처리에 실패했습니다.');
+    }
+
+    return response.json();
+}
+
 // 사용자 계정 관리
 {
     // 화면 요소 및 CSRF 토큰 조회
@@ -10,26 +30,6 @@
     const header = document.querySelector('meta[name="_csrf_header"]').content;
     const token = document.querySelector('meta[name="_csrf"]').content;
 
-    // API 요청 및 응답 처리
-    async function request(url, options = {}) {
-        const response = await fetch(url, options);
-
-        // 로그인 세션 만료 시 로그인 화면으로 이동
-        if (response.status === 401) {
-            location.href = '/login';
-            throw new Error('로그인이 필요합니다.');
-        }
-
-        // API 오류 응답 및 입력값 검증 메시지 처리
-        if (!response.ok) {
-            const error = await response.json();
-            const details = error.field_errors?.map(field => field.message).join(' ');
-            throw new Error(details || error.message || '요청 처리에 실패했습니다.');
-        }
-
-        return response.json();
-    }
-
     // 입력 폼을 신규 등록 상태로 초기화
     function resetForm() {
         form.reset();
@@ -40,9 +40,8 @@
 
     // 전체 사용자 계정 목록 조회 및 화면 표시
     async function loadUsers() {
-        const users = await request('/api/users');
+        const users = await requestSettings('/api/users');
 
-        // 기존 목록 제거
         list.replaceChildren();
 
         // 사용자별 테이블 행 생성
@@ -90,7 +89,6 @@
 
     // 사용자 계정 등록 및 수정
     form.addEventListener('submit', async event => {
-        // 기본 폼 제출 및 페이지 이동 방지
         event.preventDefault();
 
         // 수정 대상 ID 및 요청 데이터 구성
@@ -108,7 +106,7 @@
 
         try {
             // ID가 있으면 PUT 수정, 없으면 POST 등록
-            await request(id ? '/api/users/' + id : '/api/users', {
+            await requestSettings(id ? '/api/users/' + id : '/api/users', {
                 method: id ? 'PUT' : 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -173,31 +171,10 @@ document.querySelectorAll('[data-catalog]').forEach(section => {
         legend.textContent = '신규 등록';
     }
 
-    // API 요청 및 응답 처리
-    async function request(url, options = {}) {
-        const response = await fetch(url, options);
-
-        // 로그인 세션 만료 시 로그인 화면으로 이동
-        if (response.status === 401) {
-            location.href = '/login';
-            throw new Error('로그인이 필요합니다.');
-        }
-
-        // API 오류 응답 및 입력값 검증 메시지 처리
-        if (!response.ok) {
-            const error = await response.json();
-            const details = error.field_errors?.map(field => field.message).join(' ');
-            throw new Error(details || error.message || '요청 처리에 실패했습니다.');
-        }
-
-        return response.json();
-    }
-
     // 시술 항목 또는 회원권 상품 목록 조회 및 화면 표시
     async function load() {
-        const items = await request(endpoint);
+        const items = await requestSettings(endpoint);
 
-        // 기존 목록 제거
         tbody.replaceChildren();
 
         // 등록된 항목이 없는 경우 안내 메시지 표시
@@ -250,7 +227,6 @@ document.querySelectorAll('[data-catalog]').forEach(section => {
 
     // 시술 항목 또는 회원권 상품 등록 및 수정
     form.addEventListener('submit', async event => {
-        // 기본 폼 제출 및 페이지 이동 방지
         event.preventDefault();
 
         // 수정 대상 ID 조회
@@ -271,7 +247,7 @@ document.querySelectorAll('[data-catalog]').forEach(section => {
 
         try {
             // ID가 있으면 PUT 수정, 없으면 POST 등록
-            await request(id ? endpoint + '/' + id : endpoint, {
+            await requestSettings(id ? endpoint + '/' + id : endpoint, {
                 method: id ? 'PUT' : 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -84,7 +84,6 @@
 
 }
 
-/* 페이지 패딩과 내부 콘텐츠 너비는 별도의 요소에서 관리 */
 .management-page, .report-stack {
     display: grid;
     align-content: start;

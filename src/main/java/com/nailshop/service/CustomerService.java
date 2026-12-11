@@ -72,7 +72,7 @@ public class CustomerService {
 
         // 전화번호로 등록된 고객 정보와 자동 생성된 ID 조회
         return customerMapper.findByPhone(phone);
-    } // 정상 종료 시 커밋
+    }
 
     // 기존 고객 정보 수정
     @Transactional
@@ -89,7 +89,7 @@ public class CustomerService {
 
         // 수정 결과 조회, 존재하지 않는 ID는 404 반환
         return getCustomer(id);
-    } // 정상 종료 시 커밋
+    }
 
     // 전화번호 형식 검증 및 숫자로 정규화
     private String normalizePhone(String phone) {

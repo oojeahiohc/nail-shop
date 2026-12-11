@@ -53,81 +53,59 @@ public class SettingsService {
 	// 신규 사용자 계정 등록
 	@Transactional
 	public UserAccount createUser(UserRequest request) {
-		// 트랜잭션 시작
-
-		// 비밀번호 검증 및 BCrypt 해시 생성
 		String hash = encodePassword(request.password(), true);
 		String username = request.username().strip();
 
-		// 신규 계정 저장
 		try {
 			userMapper.insert(username, hash, request.name().strip(), request.role());
 		} catch (DuplicateKeyException e) {
-			// 아이디 중복 시 예외 발생 및 롤백
 			throw new ApiException(409, "DUPLICATE_USERNAME", "이미 사용 중인 아이디입니다.");
 		}
 
-		// 등록된 계정 정보 조회 및 반환
 		return userMapper.findAccountByUsername(username);
-
-	} // 정상 종료 시 커밋
+	}
 
 	// 사용자 계정 정보 및 권한 수정
 	@Transactional
 	public UserAccount updateUser(Long id, UserRequest request) {
-		// 1. 트랜잭션 시작
-
-		// 2. 전체 사용자 행 조회 및 잠금 (FOR UPDATE)
+		// 동시 권한 변경에서 마지막 관리자 검사를 직렬화하도록 계정 행을 잠금
 		var accounts = userMapper.lockAccounts();
 
-		// 3. 수정 대상 계정 조회, 존재하지 않으면 롤백
 		var current = accounts.stream().filter(account -> account.id().equals(id)).findFirst()
 				.orElseThrow(() -> new ApiException(404, "NOT_FOUND", "사용자 계정이 없습니다."));
 
-		// 4. 기존 권한과 변경할 권한 비교
 		boolean roleChanged = !current.role().equals(request.role());
 
-		// 기존 관리자 계정의 권한을 변경하는 경우
 		if (roleChanged && "ADMIN".equals(current.role())) {
-
-			// 현재 관리자 수 확인
 			long admins = accounts.stream().filter(account -> "ADMIN".equals(account.role())).count();
 
-			// 마지막 관리자 권한 변경 차단 및 롤백
 			if (admins == 1) {
 				throw new ApiException(409, "LAST_ADMIN", "마지막 관리자 계정의 권한은 변경할 수 없습니다.");
 			}
 		}
 
-		// 5. 비밀번호 검증 및 해시 생성 (미입력 시 null)
 		String hash = encodePassword(request.password(), false);
 
-		// 6. 사용자 계정 정보 수정
 		try {
 			userMapper.updateAccount(id, request.username().strip(), request.name().strip(), request.role(), hash);
 		} catch (DuplicateKeyException e) {
-			// 아이디 중복 시 예외 발생 및 롤백
 			throw new ApiException(409, "DUPLICATE_USERNAME", "이미 사용 중인 아이디입니다.");
 		}
 
-		// 7. 권한 변경 시 기존 로그인 세션 조회
 		if (roleChanged) {
 			var sessions = sessionRegistry.getAllSessions(id, false);
 
-			// 커밋 성공 후 실행할 작업 등록
+			// 권한 변경이 커밋된 뒤에만 기존 세션 만료
 			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 				@Override
 				public void afterCommit() {
-					// 10. 커밋 성공 후 기존 세션 만료 처리
 					sessions.forEach(SessionInformation::expireNow);
 				}
 			});
 		}
 
-		// 8. 수정된 계정 정보 조회 및 반환
 		return userMapper.findAccountById(id);
-
-	} // 9. 트랜잭션 커밋 및 행 잠금 해제
+	}
 
 	// 비밀번호 입력값 검증 및 BCrypt 해시 생성
 	private String encodePassword(String password, boolean required) {

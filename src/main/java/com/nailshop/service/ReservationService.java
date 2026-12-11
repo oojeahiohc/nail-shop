@@ -365,18 +365,19 @@ public class ReservationService {
 				// 신규 실제 시술은 현재 시술명과 소요 시간, 직원 확정 가격 사용
 				items.add(new ReservationItem(null, service.id(), "ACTUAL", service.name(), input.price(),
 						service.durationMinutes()));
-			} else {
-				var old = oldById.get(input.id());
-
-				// 다른 예약 또는 예정 항목의 ID 및 중복 전달 차단
-				if (old == null || !old.serviceId().equals(input.serviceId()) || !retained.add(input.id())) {
-					throw new ApiException(400, "INVALID_INPUT", "기존 실제 시술 항목을 확인해 주세요.");
-				}
-
-				// 기존 실제 시술의 명칭과 소요 시간 보존, 가격만 변경
-				items.add(new ReservationItem(old.id(), old.serviceId(), "ACTUAL", old.serviceName(), input.price(),
-						old.durationMinutes()));
+				continue;
 			}
+
+			var old = oldById.get(input.id());
+
+			// 다른 예약 또는 예정 항목의 ID 및 중복 전달 차단
+			if (old == null || !old.serviceId().equals(input.serviceId()) || !retained.add(input.id())) {
+				throw new ApiException(400, "INVALID_INPUT", "기존 실제 시술 항목을 확인해 주세요.");
+			}
+
+			// 기존 실제 시술의 명칭과 소요 시간 보존, 가격만 변경
+			items.add(new ReservationItem(old.id(), old.serviceId(), "ACTUAL", old.serviceName(), input.price(),
+					old.durationMinutes()));
 		}
 
 		// 전체 금액 검증 후 실제 항목만 변경

@@ -1023,9 +1023,11 @@
                 $('#payment-method-total').textContent = Number.isSafeInteger(data.methodTotal)
                     ? money(data.methodTotal) : '-';
 
-                $('#payment-validation').textContent = allowed && !paymentNeedsReload
-                    ? !saved ? '변경한 실제 시술을 먼저 저장해 주세요.' : data.error
-                    : '';
+                let validationMessage = '';
+                if (allowed && !paymentNeedsReload) {
+                    validationMessage = saved ? data.error : '변경한 실제 시술을 먼저 저장해 주세요.';
+                }
+                $('#payment-validation').textContent = validationMessage;
 
                 paymentFields.disabled = !allowed || actualBusy || paymentBusy
                     || busy || paymentNeedsReload;
@@ -1043,18 +1045,21 @@
 
                 $('#payment-entry').hidden = false;
 
-                if (!paymentNeedsReload) {
-                    if (!canRegisterPayment()) {
-                        const editable = current.status === 'BOOKED'
-                            || (current.status === 'COMPLETED'
-                                && current.payment_status === 'REFUNDED');
+                if (paymentNeedsReload) {
+                    renderPaymentTotal();
+                    return;
+                }
 
-                        paymentMessage.textContent = editable && !current.actual_items.length
-                            ? '실제 시술을 먼저 저장해 주세요.'
-                            : '현재 상태에서는 결제를 등록할 수 없습니다.';
-                    } else {
-                        paymentMessage.textContent = '';
-                    }
+                if (canRegisterPayment()) {
+                    paymentMessage.textContent = '';
+                } else {
+                    const editable = current.status === 'BOOKED'
+                        || (current.status === 'COMPLETED'
+                            && current.payment_status === 'REFUNDED');
+
+                    paymentMessage.textContent = editable && !current.actual_items.length
+                        ? '실제 시술을 먼저 저장해 주세요.'
+                        : '현재 상태에서는 결제를 등록할 수 없습니다.';
                 }
 
                 renderPaymentTotal();

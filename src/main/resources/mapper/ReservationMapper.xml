@@ -17,9 +17,11 @@
 		JOIN users u ON u.id = r.staff_id
 	</sql>
 
-	<select id="findById" resultType="com.nailshop.domain.Reservation"> SELECT <include
-			refid="columns" />
-        <include refid="joins" /> WHERE r.id = #{id} </select>
+	<select id="findById" resultType="com.nailshop.domain.Reservation">
+		SELECT <include refid="columns" />
+		<include refid="joins" />
+		WHERE r.id = #{id}
+	</select>
 
 	<select id="lockReservation" resultType="java.lang.Long">
 		SELECT id FROM reservations WHERE id = #{id} FOR UPDATE
@@ -28,11 +30,13 @@
 	<!-- 조회 구간과 겹치는 일정, 종료 경계와 시작 경계가 같은 일정은 제외 -->
 	<select id="findCalendar" resultType="com.nailshop.domain.Reservation">
 		SELECT <include refid="columns" />
-        <include refid="joins" /> WHERE
-		r.start_at &lt; #{end} AND r.end_at > #{start} <if
-			test="staffId != null">
+		<include refid="joins" />
+		WHERE r.start_at &lt; #{end} AND r.end_at > #{start}
+		<if test="staffId != null">
 			AND r.staff_id = #{staffId}
-		</if> ORDER BY r.start_at, r.id </select>
+		</if>
+		ORDER BY r.start_at, r.id
+	</select>
 
 	<!-- 전체 건수와 목록 조회에 동일 검색 조건 적용 -->
 	<sql id="searchCondition">
@@ -40,24 +44,28 @@
 			<if test="customerId != null">
 				AND r.customer_id = #{customerId}
 			</if>
-			<if test="q != null and q != ''"> AND ( LOCATE(#{q}, c.name) > 0 <if
-					test="phoneQuery != null and phoneQuery != ''">
+			<if test="q != null and q != ''">
+				AND ( LOCATE(#{q}, c.name) > 0
+				<if test="phoneQuery != null and phoneQuery != ''">
 					OR LOCATE(#{phoneQuery}, c.phone) > 0
-				</if> ) </if>
+				</if>
+				)
+			</if>
 		</where>
 	</sql>
 
-	<select id="count" resultType="long"> SELECT COUNT(*) <include refid="joins" />
-        <include
-			refid="searchCondition" />
+	<select id="count" resultType="long">
+		SELECT COUNT(*) <include refid="joins" />
+		<include refid="searchCondition" />
 	</select>
 
-	<select id="findPage" resultType="com.nailshop.domain.Reservation"> SELECT <include
-			refid="columns" />
-        <include refid="joins" />
-        <include
-			refid="searchCondition" /> ORDER BY r.start_at DESC, r.id DESC LIMIT
-		#{limit} OFFSET #{offset} </select>
+	<select id="findPage" resultType="com.nailshop.domain.Reservation">
+		SELECT <include refid="columns" />
+		<include refid="joins" />
+		<include refid="searchCondition" />
+		ORDER BY r.start_at DESC, r.id DESC
+		LIMIT #{limit} OFFSET #{offset}
+	</select>
 
 	<select id="findItems" resultType="com.nailshop.domain.ReservationItem">
 		SELECT id, service_id, item_type, service_name, price, duration_minutes
@@ -68,10 +76,13 @@
 	</select>
 
 	<!-- 시간 중첩 검사는 담당자 행 잠금을 획득한 트랜잭션에서 실행 -->
-	<select id="countOverlaps" resultType="long"> SELECT COUNT(*) FROM
-		reservations WHERE staff_id = #{staffId} AND status NOT IN ('CANCELLED',
-		'NO_SHOW') AND start_at &lt; #{end} AND end_at > #{start} <if
-			test="excludeId != null">
+	<select id="countOverlaps" resultType="long">
+		SELECT COUNT(*)
+		FROM reservations
+		WHERE staff_id = #{staffId}
+		AND status NOT IN ('CANCELLED', 'NO_SHOW')
+		AND start_at &lt; #{end} AND end_at > #{start}
+		<if test="excludeId != null">
 			AND id != #{excludeId}
 		</if>
 	</select>

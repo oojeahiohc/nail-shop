@@ -47,9 +47,9 @@
         }
 
         function pageMessage(data) {
-            return data.total_count === 0 ? '조회 결과가 없습니다.'
-                : data.page > data.total_pages ? '페이지 범위를 벗어났습니다.'
-                    : '전체 ' + data.total_count + '건';
+            if (data.total_count === 0) return '조회 결과가 없습니다.';
+            if (data.page > data.total_pages) return '페이지 범위를 벗어났습니다.';
+            return '전체 ' + data.total_count + '건';
         }
 
         const cancelSection = $('#payment-cancel-section');

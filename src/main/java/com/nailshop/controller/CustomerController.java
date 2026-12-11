@@ -26,7 +26,6 @@ public class CustomerController {
         this.customerService = customerService;
     }
 
-    // 고객 목록 및 검색 (기본 1페이지)
     @GetMapping
     public Page<CustomerSummary> customers(
             @RequestParam(name = "q", required = false) String q,
@@ -34,7 +33,6 @@ public class CustomerController {
         return customerService.getCustomers(q, page);
     }
 
-    // 신규 고객 등록 (201)
     @PostMapping
     public ResponseEntity<CustomerDetail> createCustomer(
             @Valid @RequestBody CustomerRequest request) {
@@ -42,13 +40,11 @@ public class CustomerController {
                 .body(customerService.createCustomer(request));
     }
 
-    // 고객 상세 조회
     @GetMapping("/{customer_id}")
     public CustomerDetail customer(@PathVariable("customer_id") Long id) {
         return customerService.getCustomer(id);
     }
 
-    // 고객 정보 수정
     @PutMapping("/{customer_id}")
     public CustomerDetail updateCustomer(
             @PathVariable("customer_id") Long id,

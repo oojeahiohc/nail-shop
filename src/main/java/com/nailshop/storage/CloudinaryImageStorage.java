@@ -52,6 +52,8 @@ public class CloudinaryImageStorage implements ImageStorage {
                     || !"authenticated".equals(result.get("type"))) {
                 throw unavailable();
             }
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw unavailable();
         }
@@ -88,6 +90,8 @@ public class CloudinaryImageStorage implements ImageStorage {
             } finally {
                 http.disconnect();
             }
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw unavailable();
         }
@@ -106,6 +110,8 @@ public class CloudinaryImageStorage implements ImageStorage {
                     && !"not found".equals(result.get("result"))) {
                 throw unavailable();
             }
+        } catch (ApiException e) {
+            throw e;
         } catch (Exception e) {
             throw unavailable();
         }
